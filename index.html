@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lead Sniper — AI-Powered Lead Generation</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;font-size:16px;}
+body{background:#030507;color:#F0EBE0;font-family:'Plus Jakarta Sans',sans-serif;overflow-x:hidden;cursor:none;}
+a{text-decoration:none;color:inherit;}
+button{font-family:inherit;cursor:none;border:none;background:none;}
+img{display:block;max-width:100%;}
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:#030507;}
+::-webkit-scrollbar-thumb{background:linear-gradient(#C9A465,#6b4e0a);border-radius:2px;}
+*{scrollbar-width:thin;scrollbar-color:#6b4e0a #030507;}
+
+/* ─── CUSTOM CURSOR ─── */
+#cr{
+  position:fixed;z-index:99999;pointer-events:none;
+  width:40px;height:40px;
+  border:1.5px solid rgba(201,164,101,0.85);
+  border-radius:50%;
+  transform:translate(-50%,-50%);
+  transition:width .25s,height .25s,background .25s,border-color .25s,opacity .3s;
+  mix-blend-mode:normal;
+}
+#cr::before,#cr::after{
+  content:'';position:absolute;background:rgba(201,164,101,0.6);
+}
+#cr::before{width:1px;height:10px;left:50%;top:-6px;transform:translateX(-50%);}
+#cr::after{height:1px;width:10px;top:50%;left:-6px;transform:translateY(-50%);}
+#cd{
+  position:fixed;z-index:99999;pointer-events:none;
+  width:5px;height:5px;
+  background:#C9A465;border-radius:50%;
+  transform:translate(-50%,-50%);
+  transition:opacity .3s,transform .15s;
+}
+body.hovering #cr{
+  width:56px;height:56px;
+  background:rgba(201,164,101,0.06);
+  border-color:rgba(201,164,101,1);
+}
+body.hovering #cd{transform:translate(-50%,-50%) scale(0);}
+body.clicking #cr{width:32px;height:32px;}
+
+/* ─── SKY SYSTEM ─── */
+#sky-night{position:fixed;inset:0;z-index:0;background-image:url('https://images.unsplash.com/photo-1519681393784-d120267933ba?w=1920&q=85');background-size:cover;background-position:center 40%;}
+#sky-day{position:fixed;inset:0;z-index:1;background-image:url('https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1920&q=85');background-size:cover;background-position:center 40%;opacity:0;transition:opacity 8s ease;}
+#sky-canvas{position:fixed;inset:0;z-index:2;pointer-events:none;}
+#stars-canvas{position:fixed;inset:0;z-index:3;pointer-events:none;}
+
+/* Overlay that dims everything below content */
+#sky-overlay{
+  position:fixed;inset:0;z-index:4;pointer-events:none;
+  background:linear-gradient(180deg,rgba(3,5,7,0) 0%,rgba(3,5,7,0.15) 50%,rgba(3,5,7,0.75) 85%,rgba(3,5,7,1) 100%);
+}
+
+/* ─── NAVIGATION ─── */
+#nav{
+  position:fixed;top:0;left:0;right:0;z-index:500;height:72px;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 clamp(1.5rem,4vw,4rem);
+  transition:background .4s,border-color .4s,backdrop-filter .4s;
+  border-bottom:1px solid transparent;
+}
+#nav.scrolled{background:rgba(3,5,7,0.94);backdrop-filter:blur(20px);border-color:rgba(255,255,255,0.06);}
+.nlogo{font-family:'Cormorant Garamond',serif;font-size:1.45rem;font-weight:700;letter-spacing:.05em;color:#fff;z-index:501;}
+.nlogo span{color:#C9A465;}
+.nlinks{display:flex;align-items:center;gap:2rem;list-style:none;}
+.nlinks a{font-size:.72rem;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:rgba(240,235,224,0.55);transition:color .25s;}
+.nlinks a:hover,.nlinks a.active{color:#C9A465;}
+.nright{display:flex;align-items:center;gap:.8rem;}
+.nbtn{font-size:.72rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;padding:.5rem 1.3rem;transition:all .25s;}
+.nbtn-out{border:1px solid rgba(201,164,101,.4);color:#C9A465;}
+.nbtn-out:hover{border-color:#C9A465;background:rgba(201,164,101,.1);}
+.nbtn-solid{background:#C9A465;color:#030507;}
+.nbtn-solid:hover{background:#e0bb7e;transform:translateY(-1px);}
+.burger{display:none;flex-direction:column;gap:5px;padding:4px;z-index:501;}
+.burger span{display:block;width:22px;height:1.5px;background:#F0EBE0;transition:.3s;}
+.burger.open span:nth-child(1){transform:translateY(6.5px) rotate(45deg);}
+.burger.open span:nth-child(2){opacity:0;}
+.burger.open span:nth-child(3){transform:translateY(-6.5px) rotate(-45deg);}
+.mob-drawer{position:fixed;inset:0;z-index:499;background:rgba(3,5,7,.97);backdrop-filter:blur(20px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2rem;opacity:0;pointer-events:none;transition:opacity .35s;}
+.mob-drawer.open{opacity:1;pointer-events:all;}
+.mob-drawer a{font-family:'Cormorant Garamond',serif;font-size:2.2rem;font-style:italic;color:rgba(240,235,224,.5);transition:color .25s;}
+.mob-drawer a:hover{color:#C9A465;}
+.mob-drawer .mob-cta{font-family:'Plus Jakarta Sans',sans-serif;font-style:normal;font-size:.85rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;background:#C9A465;color:#030507;padding:.8rem 2.5rem;margin-top:.5rem;}
+
+/* ─── SHARED ─── */
+.z5{position:relative;z-index:5;}
+.inner{max-width:1200px;margin:0 auto;padding:0 clamp(1.5rem,4vw,4rem);}
+.sp{padding:7rem 0;}
+.sp-sm{padding:5rem 0;}
+.eyebrow{display:inline-block;font-size:.68rem;font-weight:600;letter-spacing:.25em;text-transform:uppercase;color:#C9A465;margin-bottom:.9rem;}
+.hl{font-family:'Cormorant Garamond',serif;font-size:clamp(2rem,4.5vw,3.8rem);font-weight:600;line-height:1.1;color:#fff;}
+.hl em{font-style:italic;color:#C9A465;}
+.sub{font-size:clamp(.88rem,1.6vw,1rem);line-height:1.85;color:rgba(240,235,224,.6);max-width:560px;}
+.rule{width:44px;height:2px;background:#C9A465;margin:1.4rem 0;}
+.rule.c{margin:1.4rem auto;}
+.sec-line{position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(201,164,101,.3),transparent);}
+/* Reveal */
+.rv{opacity:0;transform:translateY(32px);transition:opacity .75s cubic-bezier(.25,.46,.45,.94),transform .75s cubic-bezier(.25,.46,.45,.94);}
+.rv.vis{opacity:1;transform:none;}
+.d1{transition-delay:.1s;}.d2{transition-delay:.2s;}.d3{transition-delay:.3s;}.d4{transition-delay:.4s;}
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:.5rem;font-weight:600;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;padding:.95rem 2.2rem;transition:all .25s;}
+.btn-g{background:#C9A465;color:#030507;}.btn-g:hover{background:#e0bb7e;transform:translateY(-2px);box-shadow:0 14px 40px rgba(201,164,101,.3);}
+.btn-gl{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#F0EBE0;backdrop-filter:blur(10px);}.btn-gl:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22);}
+.btn-maps{background:#2DBD6E;color:#030507;}.btn-maps:hover{filter:brightness(1.1);transform:translateY(-2px);}
+.btn-ig{background:linear-gradient(135deg,#833AB4,#E1306C);color:#fff;}.btn-ig:hover{filter:brightness(1.1);transform:translateY(-2px);}
+/* Glass card */
+.gc{background:rgba(10,14,24,.78);border:1px solid rgba(255,255,255,.07);backdrop-filter:blur(20px);}
+
+/* ─── HERO ─── */
+#home{
+  position:relative;min-height:100vh;z-index:5;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:calc(72px + 3rem) clamp(1.5rem,4vw,4rem) 6rem;
+  overflow:hidden;
+}
+.hero-pill{
+  display:inline-flex;align-items:center;gap:.6rem;
+  border:1px solid rgba(201,164,101,.35);background:rgba(201,164,101,.07);
+  padding:.38rem 1.1rem;font-size:.68rem;font-weight:600;
+  letter-spacing:.22em;text-transform:uppercase;color:#C9A465;
+  margin-bottom:2rem;opacity:0;animation:fup .9s .15s forwards;
+}
+.pdot{width:6px;height:6px;border-radius:50%;background:#C9A465;animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.hero-h1{
+  font-family:'Cormorant Garamond',serif;font-weight:700;
+  font-size:clamp(3.8rem,10vw,9.5rem);line-height:.88;letter-spacing:-.025em;
+  color:#fff;opacity:0;animation:fup .9s .35s forwards;
+}
+.hero-h1 .gold{color:#C9A465;}
+.hero-h1 .italic{font-style:italic;}
+.hero-h1 .outline{-webkit-text-stroke:1.5px rgba(255,255,255,.28);color:transparent;}
+.hero-tagline{
+  font-size:clamp(.95rem,2vw,1.15rem);line-height:1.8;
+  color:rgba(240,235,224,.7);max-width:600px;margin:2rem auto 0;
+  opacity:0;animation:fup .9s .55s forwards;
+}
+.hero-tagline strong{color:#fff;font-weight:500;}
+.hero-btns{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;margin-top:2.8rem;opacity:0;animation:fup .9s .75s forwards;}
+.hero-stats{
+  display:flex;gap:clamp(2rem,5vw,5rem);justify-content:center;flex-wrap:wrap;
+  margin-top:4rem;padding-top:3rem;
+  border-top:1px solid rgba(255,255,255,.08);
+  opacity:0;animation:fup .9s .95s forwards;
+}
+.hstat .n{font-family:'Cormorant Garamond',serif;font-size:clamp(2rem,4vw,3rem);font-weight:700;color:#C9A465;line-height:1;}
+.hstat .l{font-size:.65rem;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:rgba(240,235,224,.45);margin-top:.3rem;}
+.cd-wrap{margin-top:3rem;display:flex;flex-direction:column;align-items:center;gap:.7rem;opacity:0;animation:fup .9s 1.1s forwards;}
+.cd-lbl{font-size:.6rem;letter-spacing:.28em;text-transform:uppercase;color:rgba(240,235,224,.3);}
+.cd-row{display:flex;align-items:flex-start;justify-content:center;gap:1.2rem;}
+.cdu{display:flex;flex-direction:column;align-items:center;gap:.2rem;}
+.cdn{
+  font-family:'Cormorant Garamond',serif;font-size:clamp(1.8rem,4vw,2.8rem);
+  font-weight:700;line-height:1;min-width:2ch;text-align:center;
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);
+  padding:.3rem .7rem;color:#fff;
+}
+.cdl{font-size:.52rem;letter-spacing:.22em;text-transform:uppercase;color:rgba(240,235,224,.3);}
+.cdsep{font-family:'Cormorant Garamond',serif;font-size:2.2rem;color:rgba(201,164,101,.3);padding-top:.35rem;}
+.scroll-cue{
+  position:absolute;bottom:2.5rem;left:50%;transform:translateX(-50%);
+  z-index:5;display:flex;flex-direction:column;align-items:center;gap:.5rem;
+  opacity:0;animation:fup .9s 1.5s forwards;
+}
+.scroll-cue span{font-size:.58rem;letter-spacing:.3em;text-transform:uppercase;color:rgba(240,235,224,.3);}
+.scroll-bar{width:1px;height:44px;background:linear-gradient(#C9A465,transparent);animation:sbar 2.2s ease-in-out infinite;}
+@keyframes sbar{0%{transform:scaleY(0);transform-origin:top;opacity:0}55%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1);transform-origin:bottom;opacity:0}}
+@keyframes fup{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+/* ─── TICKER ─── */
+#ticker{position:relative;z-index:5;background:#C9A465;overflow:hidden;padding:.7rem 0;}
+.ttrack{display:flex;gap:0;width:max-content;animation:tick 45s linear infinite;}
+.titem{font-size:.62rem;font-weight:700;letter-spacing:.3em;text-transform:uppercase;color:#030507;white-space:nowrap;padding:0 2.5rem;display:flex;align-items:center;gap:.7rem;}
+.titem::before{content:'◆';font-size:.38rem;}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ─── PRODUCTS ─── */
+#products{padding:7rem 0;background:rgba(4,7,15,.92);position:relative;z-index:5;}
+.prods-hd{text-align:center;margin-bottom:5rem;}
+.prods-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;}
+.pcard{
+  background:rgba(8,12,22,.85);border:1px solid rgba(255,255,255,.07);
+  backdrop-filter:blur(20px);padding:2.5rem 2rem;
+  display:flex;flex-direction:column;
+  position:relative;overflow:hidden;
+  transition:transform .3s,border-color .35s;
+}
+.pcard:hover{transform:translateY(-8px);}
+.pcard::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;transform:scaleX(0);transform-origin:left;transition:transform .45s;}
+.pcard.mc:hover{border-color:rgba(45,189,110,.25);}
+.pcard.mc::after{background:linear-gradient(90deg,#1a8a4e,#2DBD6E);}
+.pcard.mc:hover::after{transform:scaleX(1);}
+.pcard.ic:hover{border-color:rgba(225,48,108,.25);}
+.pcard.ic::after{background:linear-gradient(90deg,#833ab4,#E1306C);}
+.pcard.ic:hover::after{transform:scaleX(1);}
+.pcard.bc{border-color:rgba(201,164,101,.2);}
+.pcard.bc:hover{border-color:rgba(201,164,101,.4);}
+.pcard.bc::after{background:linear-gradient(90deg,#C9A465,#e0bb7e);}
+.pcard.bc:hover::after{transform:scaleX(1);}
+.pbadge{position:absolute;top:1.1rem;right:1.1rem;font-size:.56rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;padding:.25rem .75rem;}
+.pbadge.mb{background:rgba(45,189,110,.15);color:#2DBD6E;border:1px solid rgba(45,189,110,.2);}
+.pbadge.ib{background:rgba(225,48,108,.15);color:#E1306C;border:1px solid rgba(225,48,108,.2);}
+.pbadge.bb{background:rgba(201,164,101,.15);color:#C9A465;border:1px solid rgba(201,164,101,.25);}
+.picon{font-size:2.2rem;margin-bottom:1.5rem;}
+.pname{font-family:'Cormorant Garamond',serif;font-size:1.8rem;font-weight:600;color:#fff;margin-bottom:.4rem;line-height:1.15;}
+.ptag{font-size:.62rem;font-weight:600;letter-spacing:.18em;text-transform:uppercase;margin-bottom:1.2rem;}
+.ptag.mt{color:#2DBD6E;}.ptag.it{color:#E1306C;}.ptag.bt{color:#C9A465;}
+.pdesc{font-size:.88rem;line-height:1.82;color:rgba(240,235,224,.58);margin-bottom:2rem;flex:1;}
+.pprice-row{display:flex;align-items:baseline;gap:.3rem;margin-bottom:.3rem;}
+.pprice{font-family:'Cormorant Garamond',serif;font-size:2.6rem;font-weight:700;color:#fff;}
+.ppsub{font-size:.85rem;color:rgba(240,235,224,.45);}
+.psave{display:inline-block;font-size:.6rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#C9A465;border:1px solid rgba(201,164,101,.3);padding:.25rem .7rem;margin-bottom:1.2rem;}
+.pcta{display:block;text-align:center;font-size:.73rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;padding:.85rem;border:1px solid rgba(255,255,255,.1);color:rgba(240,235,224,.55);position:relative;overflow:hidden;transition:all .3s;}
+.pcta::before{content:'';position:absolute;inset:0;transform:scaleX(0);transform-origin:left;transition:transform .3s;}
+.pcta:hover{color:#030507;border-color:transparent;}.pcta:hover::before{transform:scaleX(1);}
+.pcta.mc::before{background:#2DBD6E;}.pcta.ic::before{background:linear-gradient(90deg,#833ab4,#E1306C);}.pcta.bc::before{background:#C9A465;}
+.pcta span{position:relative;z-index:1;}
+
+/* ─── HOW IT WORKS ─── */
+#how{padding:7rem 0;background:rgba(3,5,7,.9);position:relative;z-index:5;}
+.how-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin-top:4rem;}
+.hstep{background:rgba(8,12,22,.85);padding:3rem 2.5rem;position:relative;overflow:hidden;transition:background .3s;}
+.hstep:hover{background:rgba(12,18,32,.92);}
+.hstep-n{font-family:'Cormorant Garamond',serif;font-size:7rem;font-weight:700;color:rgba(255,255,255,.025);position:absolute;top:-.5rem;right:.8rem;line-height:1;user-select:none;}
+.hstep-ico{font-size:1.8rem;margin-bottom:1.5rem;}
+.hstep h3{font-size:1.05rem;font-weight:600;color:#fff;margin-bottom:.75rem;}
+.hstep p{font-size:.88rem;line-height:1.82;color:rgba(240,235,224,.55);}
+.hstep-bar{position:absolute;bottom:0;left:0;right:0;height:2px;background:#C9A465;transform:scaleX(0);transform-origin:left;transition:transform .45s;}
+.hstep:hover .hstep-bar{transform:scaleX(1);}
+
+/* ─── PRODUCT SECTIONS ─── */
+.ps{padding:7rem 0;position:relative;z-index:5;}
+.ps.ps-maps{background:rgba(4,8,16,.92);}
+.ps.ps-ig{background:rgba(3,6,14,.92);}
+.ps-grid{display:grid;grid-template-columns:1fr 1fr;gap:5rem;align-items:center;}
+.ps-label{display:inline-flex;align-items:center;gap:.6rem;font-size:.65rem;font-weight:600;letter-spacing:.22em;text-transform:uppercase;padding:.35rem 1rem;margin-bottom:1.5rem;}
+.ps-label.ml{border:1px solid rgba(45,189,110,.25);color:#2DBD6E;background:rgba(45,189,110,.08);}
+.ps-label.il{border:1px solid rgba(225,48,108,.25);color:#E1306C;background:rgba(225,48,108,.08);}
+.ps-feats{list-style:none;display:flex;flex-direction:column;gap:.8rem;margin:2rem 0;}
+.ps-feats li{display:flex;align-items:flex-start;gap:.8rem;font-size:.9rem;line-height:1.65;color:rgba(240,235,224,.62);}
+.ps-feats li .arrow{flex-shrink:0;margin-top:.08rem;}
+.ps-feats li .arrow.m{color:#2DBD6E;} .ps-feats li .arrow.i{color:#E1306C;}
+.ps-btns{display:flex;gap:1rem;flex-wrap:wrap;margin-top:2rem;}
+
+/* Dashboard mockup */
+.dmock{border-radius:10px;overflow:hidden;box-shadow:0 50px 120px rgba(0,0,0,.75),0 0 0 1px rgba(255,255,255,.06);}
+.dmc{background:#0A0D1C;padding:.6rem 1rem;display:flex;align-items:center;gap:.5rem;border-bottom:1px solid rgba(255,255,255,.05);}
+.dmc-dot{width:10px;height:10px;border-radius:50%;}
+.dmc-dot.r{background:#FF5F57;}.dmc-dot.y{background:#FFBD2E;}.dmc-dot.g{background:#28CA41;}
+.dmc-url{margin-left:.8rem;font-family:'JetBrains Mono',monospace;font-size:.6rem;color:rgba(255,255,255,.2);}
+.dmc-url b{color:rgba(201,164,101,.65);font-weight:400;}
+.dmb{display:flex;height:420px;}
+.dmsb{width:185px;flex-shrink:0;background:#070A17;border-right:1px solid rgba(255,255,255,.04);display:flex;flex-direction:column;padding:.8rem 0;}
+.dmsb-brand{display:flex;align-items:center;gap:.6rem;padding:.4rem .9rem .9rem;border-bottom:1px solid rgba(255,255,255,.04);margin-bottom:.5rem;}
+.dmsb-ico{width:24px;height:24px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:.8rem;}
+.dmsb-ico.m{background:rgba(45,189,110,.2);} .dmsb-ico.i{background:rgba(225,48,108,.2);}
+.dmsb-name{font-size:.7rem;font-weight:700;color:rgba(255,255,255,.65);letter-spacing:.05em;}
+.dmsb-name b{color:#C9A465;font-weight:700;}
+.dmsb-lbl{font-size:.47rem;letter-spacing:.38em;text-transform:uppercase;color:rgba(255,255,255,.18);padding:.3rem .9rem;margin-top:.3rem;}
+.dmsb-item{display:flex;align-items:center;gap:.55rem;padding:.5rem .9rem;font-size:.7rem;color:rgba(255,255,255,.35);transition:all .2s;}
+.dmsb-item.act{color:#C9A465;background:rgba(201,164,101,.08);border-left:2px solid #C9A465;}
+.dmsb-item .ni{font-size:.85rem;width:14px;text-align:center;flex-shrink:0;}
+.dmsb-user{margin-top:auto;padding:.7rem .9rem;border-top:1px solid rgba(255,255,255,.04);display:flex;align-items:center;gap:.6rem;}
+.dmsb-avi{width:26px;height:26px;border-radius:50%;background:rgba(201,164,101,.18);display:flex;align-items:center;justify-content:center;font-size:.62rem;color:#C9A465;font-weight:700;flex-shrink:0;}
+.dmsb-uname{font-size:.64rem;color:rgba(255,255,255,.5);font-weight:500;}
+.dmsb-uemail{font-size:.54rem;color:rgba(255,255,255,.22);}
+.dmm{flex:1;background:#060918;overflow-y:auto;padding:1.2rem;}
+.dmm::-webkit-scrollbar{width:2px;}.dmm::-webkit-scrollbar-thumb{background:rgba(201,164,101,.2);}
+.dmt{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1rem;}
+.dmt-title{font-size:.98rem;font-weight:700;color:rgba(255,255,255,.82);}
+.dmt-sub{font-size:.58rem;color:rgba(255,255,255,.28);margin-top:.15rem;letter-spacing:.07em;}
+.dmt-btn{background:#C9A465;color:#030507;font-size:.58rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;padding:.42rem .9rem;border-radius:3px;white-space:nowrap;display:flex;align-items:center;gap:.35rem;}
+.dm-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem;margin-bottom:.9rem;}
+.dm-stat{background:#0A0D1E;border:1px solid rgba(255,255,255,.05);padding:.75rem .65rem;border-radius:3px;display:flex;justify-content:space-between;align-items:flex-start;}
+.dsl{font-size:.5rem;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.3);margin-bottom:.25rem;}
+.dsn{font-size:1.15rem;font-weight:700;color:rgba(255,255,255,.8);line-height:1;}
+.dsi{font-size:.8rem;}
+.dm-panel{background:#0A0D1E;border:1px solid rgba(255,255,255,.05);border-radius:3px;padding:.85rem;margin-bottom:.7rem;}
+.dmp-title{font-size:.66rem;font-weight:700;color:rgba(255,255,255,.65);letter-spacing:.07em;margin-bottom:.75rem;display:flex;align-items:center;gap:.4rem;}
+.dmfr{display:flex;align-items:center;gap:.55rem;margin-bottom:.45rem;}
+.dmfl{font-size:.58rem;color:rgba(255,255,255,.35);width:58px;flex-shrink:0;}
+.dmfbw{flex:1;height:5px;background:rgba(255,255,255,.05);border-radius:3px;overflow:hidden;}
+.dmfb{height:100%;border-radius:3px;}
+.dmfb.mf{background:linear-gradient(90deg,#1a8a4e,#2DBD6E);} .dmfb.if{background:linear-gradient(90deg,#833ab4,#E1306C);}
+.dmfp{font-size:.55rem;color:rgba(255,255,255,.28);width:52px;text-align:right;flex-shrink:0;}
+.dmlr{display:flex;align-items:center;gap:.7rem;padding:.5rem 0;border-bottom:1px solid rgba(255,255,255,.04);}
+.dmlr:last-child{border-bottom:none;}
+.dmlico{width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.05);display:flex;align-items:center;justify-content:center;font-size:.75rem;flex-shrink:0;}
+.dmlname{font-size:.7rem;font-weight:600;color:rgba(255,255,255,.7);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.dmlsub{font-size:.57rem;color:rgba(255,255,255,.28);}
+.dmbadge{font-size:.5rem;letter-spacing:.14em;text-transform:uppercase;padding:.2rem .55rem;border-radius:2px;flex-shrink:0;}
+.dmbadge.ms{background:rgba(45,189,110,.15);color:#2DBD6E;}
+.dmbadge.is{background:rgba(225,48,108,.15);color:#E1306C;}
+.dmbadge.qu{background:rgba(201,164,101,.12);color:#C9A465;}
+.dmbadge.nw{background:rgba(255,255,255,.06);color:rgba(255,255,255,.4);}
+
+/* ─── BUNDLE ─── */
+#bundle{padding:7rem 0;background:rgba(4,7,15,.92);position:relative;z-index:5;}
+.bundle-hd{text-align:center;margin-bottom:4rem;}
+.bundle-compare{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:3rem;}
+.bccard{background:rgba(8,12,22,.85);border:1px solid rgba(255,255,255,.07);padding:2.5rem;transition:border-color .3s;}
+.bccard:hover{border-color:rgba(255,255,255,.13);}
+.bchead{display:flex;align-items:center;gap:.9rem;margin-bottom:1.5rem;}
+.bchead-ico{font-size:1.8rem;}
+.bchead-title{font-family:'Cormorant Garamond',serif;font-size:1.5rem;font-weight:600;color:#fff;}
+.bclist{list-style:none;display:flex;flex-direction:column;gap:.7rem;}
+.bclist li{display:flex;align-items:flex-start;gap:.7rem;font-size:.88rem;color:rgba(240,235,224,.58);line-height:1.6;}
+.bclist li .chk.m{color:#2DBD6E;flex-shrink:0;margin-top:.1rem;}
+.bclist li .chk.i{color:#E1306C;flex-shrink:0;margin-top:.1rem;}
+.bundle-cta{
+  background:linear-gradient(135deg,rgba(201,164,101,.06),rgba(201,164,101,.13));
+  border:1px solid rgba(201,164,101,.3);padding:4rem;text-align:center;
+}
+.btag{display:inline-block;background:#C9A465;color:#030507;font-size:.65rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;padding:.35rem 1.2rem;margin-bottom:1.5rem;}
+.bold-price{font-family:'Cormorant Garamond',serif;font-size:1.5rem;font-weight:500;color:rgba(240,235,224,.4);text-decoration:line-through;margin-bottom:.3rem;}
+.bnew-price{font-family:'Cormorant Garamond',serif;font-size:5.5rem;font-weight:700;color:#C9A465;line-height:1;}
+.bnew-price span{font-size:1.8rem;color:rgba(240,235,224,.45);font-family:'Plus Jakarta Sans',sans-serif;}
+.bnote{font-size:.73rem;color:rgba(240,235,224,.45);margin-top:.5rem;margin-bottom:2rem;letter-spacing:.08em;}
+.bundle-btns{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;}
+
+/* ─── PRICING ─── */
+#pricing{padding:7rem 0;background:rgba(3,5,9,.9);position:relative;z-index:5;}
+.pricing-hd{text-align:center;margin-bottom:4rem;}
+.pricing-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;align-items:start;}
+.pcrd{background:rgba(8,12,22,.85);border:1px solid rgba(255,255,255,.07);backdrop-filter:blur(20px);padding:2.5rem 2rem;display:flex;flex-direction:column;position:relative;transition:transform .3s,border-color .35s;}
+.pcrd:hover{transform:translateY(-6px);border-color:rgba(255,255,255,.12);}
+.pcrd.feat{border-color:rgba(201,164,101,.35);background:rgba(10,14,26,.9);transform:translateY(-8px);}
+.pcrd.feat:hover{transform:translateY(-14px);}
+.feat-badge{position:absolute;top:-1px;left:50%;transform:translateX(-50%);background:#C9A465;color:#030507;font-size:.6rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;padding:.28rem 1.4rem;white-space:nowrap;}
+.pico{font-size:2rem;margin-bottom:1.5rem;}
+.pnam{font-family:'Cormorant Garamond',serif;font-size:1.9rem;font-weight:600;color:#fff;margin-bottom:.3rem;}
+.ptg{font-size:.63rem;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:#C9A465;margin-bottom:1rem;}
+.pdes{font-size:.88rem;line-height:1.78;color:rgba(240,235,224,.55);margin-bottom:2rem;}
+.pperks{list-style:none;display:flex;flex-direction:column;gap:.6rem;margin-bottom:2rem;}
+.pperks li{display:flex;align-items:flex-start;gap:.7rem;font-size:.84rem;color:rgba(240,235,224,.55);line-height:1.55;padding-bottom:.6rem;border-bottom:1px solid rgba(255,255,255,.04);}
+.pperks li:last-child{border-bottom:none;}
+.pperks li .pk{color:#C9A465;flex-shrink:0;margin-top:.05rem;}
+.pprice{font-family:'Cormorant Garamond',serif;font-size:3rem;font-weight:700;color:#fff;line-height:1;margin-top:auto;}
+.pprice span{font-size:1rem;font-family:'Plus Jakarta Sans',sans-serif;color:rgba(240,235,224,.4);}
+.pnote{font-size:.6rem;letter-spacing:.15em;text-transform:uppercase;color:rgba(240,235,224,.3);margin:.3rem 0 1.5rem;}
+.pbtn{display:block;text-align:center;font-size:.73rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;padding:.9rem;border:1px solid rgba(255,255,255,.1);color:rgba(240,235,224,.5);position:relative;overflow:hidden;transition:all .3s;}
+.pbtn::before{content:'';position:absolute;inset:0;background:#C9A465;transform:scaleX(0);transform-origin:left;transition:transform .3s;}
+.pbtn:hover{color:#030507;border-color:#C9A465;}.pbtn:hover::before{transform:scaleX(1);}
+.pbtn .pt{position:relative;z-index:1;}
+.pcrd.feat .pbtn{background:#C9A465;color:#030507;border-color:#C9A465;}
+.pcrd.feat .pbtn::before{display:none;}
+.pcrd.feat .pbtn:hover{background:#e0bb7e;}
+
+/* ─── FEATURES ─── */
+#features{padding:7rem 0;background:rgba(4,7,14,.92);position:relative;z-index:5;}
+.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;margin-top:4rem;}
+.fcard{background:rgba(8,12,22,.85);border:1px solid rgba(255,255,255,.07);padding:2rem 1.8rem;transition:all .3s;position:relative;overflow:hidden;}
+.fcard:hover{border-color:rgba(201,164,101,.3);transform:translateY(-4px);}
+.fcard-n{position:absolute;top:.3rem;right:.8rem;font-family:'Cormorant Garamond',serif;font-size:5rem;font-weight:700;color:rgba(255,255,255,.025);line-height:1;user-select:none;}
+.fcard-ico{font-size:1.7rem;margin-bottom:1.2rem;}
+.fcard h4{font-size:1rem;font-weight:600;color:#fff;margin-bottom:.6rem;}
+.fcard p{font-size:.86rem;line-height:1.78;color:rgba(240,235,224,.52);}
+
+/* ─── TESTIMONIALS ─── */
+#testimonials{padding:7rem 0;background:rgba(3,5,7,.9);position:relative;z-index:5;}
+.testi-hd{text-align:center;margin-bottom:4rem;}
+.car-wrap{position:relative;overflow:hidden;}
+.car-track{display:flex;transition:transform .65s cubic-bezier(.25,.46,.45,.94);}
+.car-slide{min-width:100%;padding:0 clamp(1.5rem,4vw,4rem);display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;}
+.tcard{background:rgba(8,12,22,.85);border:1px solid rgba(255,255,255,.07);padding:2.5rem;display:flex;flex-direction:column;transition:border-color .3s;}
+.tcard:hover{border-color:rgba(201,164,101,.25);}
+.tstars{color:#C9A465;font-size:.72rem;letter-spacing:.2rem;margin-bottom:.9rem;}
+.tqm{font-family:'Cormorant Garamond',serif;font-size:4rem;color:#C9A465;opacity:.22;line-height:.5;margin-bottom:1rem;}
+.tbody{font-size:.9rem;line-height:1.85;color:rgba(240,235,224,.58);font-style:italic;flex:1;margin-bottom:2rem;}
+.tauthor{display:flex;align-items:center;gap:.9rem;}
+.tavi{width:40px;height:40px;border-radius:50%;background:rgba(201,164,101,.15);border:1px solid rgba(201,164,101,.25);display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:1rem;color:#C9A465;flex-shrink:0;}
+.tname{font-size:.84rem;font-weight:600;color:#fff;}
+.trole{font-size:.63rem;letter-spacing:.15em;text-transform:uppercase;color:#C9A465;margin-top:.15rem;}
+.tresult{margin-top:1.4rem;padding-top:1.4rem;border-top:1px solid rgba(255,255,255,.06);display:flex;align-items:center;gap:.8rem;}
+.tresult-n{font-family:'Cormorant Garamond',serif;font-size:2rem;font-weight:700;color:#C9A465;}
+.tresult-l{font-size:.7rem;line-height:1.5;color:rgba(240,235,224,.45);}
+.car-controls{display:flex;justify-content:center;align-items:center;gap:1.5rem;margin-top:2.5rem;}
+.car-btn{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.1);color:rgba(240,235,224,.5);display:flex;align-items:center;justify-content:center;font-size:1rem;transition:all .25s;}
+.car-btn:hover{border-color:#C9A465;color:#C9A465;}
+.car-dots{display:flex;gap:.5rem;align-items:center;}
+.car-dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.15);transition:all .3s;cursor:none;}
+.car-dot.act{background:#C9A465;width:20px;border-radius:3px;}
+
+/* ─── FAQ ─── */
+#faq{padding:7rem 0;background:rgba(4,7,15,.92);position:relative;z-index:5;}
+.faq-hd{text-align:center;margin-bottom:4rem;}
+.faq-list{max-width:780px;margin:0 auto;}
+.faq-item{border-bottom:1px solid rgba(255,255,255,.07);}
+.faq-q{width:100%;background:none;border:none;text-align:left;font-family:'Plus Jakarta Sans',sans-serif;font-size:.98rem;font-weight:500;color:#F0EBE0;padding:1.4rem 0;display:flex;justify-content:space-between;align-items:center;gap:1rem;transition:color .25s;}
+.faq-q:hover{color:#C9A465;}
+.faq-ico{font-size:1.1rem;color:#C9A465;transition:transform .35s;flex-shrink:0;}
+.faq-item.open .faq-ico{transform:rotate(45deg);}
+.faq-a{max-height:0;overflow:hidden;font-size:.9rem;line-height:1.88;color:rgba(240,235,224,.55);transition:max-height .45s,padding .3s;}
+.faq-item.open .faq-a{max-height:350px;padding-bottom:1.4rem;}
+
+/* ─── CONTACT ─── */
+#contact{padding:7rem 0;background:rgba(3,5,9,.9);position:relative;z-index:5;}
+.contact-grid{display:grid;grid-template-columns:1fr 1.15fr;gap:6rem;align-items:start;}
+.clhs h2{font-family:'Cormorant Garamond',serif;font-size:clamp(2rem,4vw,3.5rem);font-weight:600;line-height:1.15;color:#fff;margin-bottom:1.4rem;}
+.clhs h2 em{font-style:italic;color:#C9A465;}
+.clhs p{font-size:.92rem;line-height:1.85;color:rgba(240,235,224,.55);margin-bottom:2.5rem;}
+.cdet{display:flex;align-items:center;gap:.9rem;margin-bottom:.9rem;}
+.cdet-ico{color:#C9A465;font-size:.95rem;width:18px;flex-shrink:0;}
+.cdet-txt{font-size:.86rem;color:rgba(240,235,224,.55);}
+.cform{display:flex;flex-direction:column;gap:1.4rem;}
+.frow2{display:grid;grid-template-columns:1fr 1fr;gap:1.4rem;}
+.fw{position:relative;}
+.fw input,.fw textarea,.fw select{width:100%;background:transparent;border:none;border-bottom:1px solid rgba(255,255,255,.12);padding:.88rem .2rem;color:#F0EBE0;font-family:'Plus Jakarta Sans',sans-serif;font-size:.93rem;outline:none;transition:border-color .3s;-webkit-appearance:none;appearance:none;}
+.fw textarea{resize:none;height:120px;}
+.fw select option{background:#060810;color:#F0EBE0;}
+.fw input::placeholder,.fw textarea::placeholder{color:rgba(255,255,255,.2);font-size:.77rem;letter-spacing:.12em;text-transform:uppercase;}
+.fw input:focus,.fw textarea:focus,.fw select:focus{border-color:#C9A465;}
+.fwl{position:absolute;bottom:0;left:0;height:1px;width:0;background:#C9A465;transition:width .4s;}
+.fw input:focus~.fwl,.fw textarea:focus~.fwl,.fw select:focus~.fwl{width:100%;}
+.fsub{align-self:flex-start;background:#C9A465;color:#030507;font-family:'Plus Jakarta Sans',sans-serif;font-size:.76rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;padding:1rem 2.8rem;transition:all .25s;}
+.fsub:hover{background:#e0bb7e;transform:translateY(-2px);box-shadow:0 12px 36px rgba(201,164,101,.25);}
+
+/* ─── FOOTER ─── */
+footer{background:#020305;padding:4rem 0 2rem;border-top:1px solid rgba(255,255,255,.05);position:relative;z-index:5;}
+.ft-top{display:grid;grid-template-columns:1.8fr 1fr 1fr 1fr;gap:4rem;padding-bottom:3.5rem;border-bottom:1px solid rgba(255,255,255,.05);}
+.ft-logo{font-family:'Cormorant Garamond',serif;font-size:1.5rem;font-weight:700;color:#fff;display:block;margin-bottom:.9rem;}
+.ft-logo span{color:#C9A465;}
+.ft-desc{font-size:.84rem;line-height:1.8;color:rgba(240,235,224,.32);}
+.ft-col h5{font-size:.62rem;font-weight:700;letter-spacing:.28em;text-transform:uppercase;color:#C9A465;margin-bottom:1.2rem;}
+.ft-col ul{list-style:none;display:flex;flex-direction:column;gap:.65rem;}
+.ft-col ul li a{font-size:.84rem;color:rgba(240,235,224,.32);transition:color .25s;}
+.ft-col ul li a:hover{color:#C9A465;}
+.ft-bot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;padding-top:2rem;}
+.ft-copy{font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.18);}
+.ft-copy b{color:#C9A465;font-weight:400;}
+.ft-soc{display:flex;gap:1.5rem;}
+.ft-soc a{font-size:.68rem;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.22);transition:color .25s;}
+.ft-soc a:hover{color:#C9A465;}
+
+/* ─── RESPONSIVE ─── */
+@media(max-width:1024px){
+  .prods-grid,.pricing-grid{grid-template-columns:1fr 1fr;}
+  .car-slide{grid-template-columns:1fr 1fr;}
+  .ft-top{grid-template-columns:1fr 1fr;}
+}
+@media(max-width:768px){
+  .nlinks,.nright{display:none;}
+  .burger{display:flex;}
+  .prods-grid,.how-grid,.bundle-compare,.pricing-grid,.feat-grid,.ps-grid,.contact-grid,.frow2{grid-template-columns:1fr;}
+  .car-slide{grid-template-columns:1fr;}
+  .ft-top{grid-template-columns:1fr;gap:2rem;}
+  .ps-grid{gap:3rem;}
+  .pcrd.feat{transform:none;}
+  .bundle-cta{padding:2.5rem 1.5rem;}
+  .bnew-price{font-size:3.8rem;}
+  .dmsb{display:none;}
+  .dm-stats{grid-template-columns:1fr 1fr;}
+  .ft-bot{flex-direction:column;text-align:center;}
+}
+@media(max-width:480px){
+  .hero-h1{font-size:3.2rem;}
+  .cdn{font-size:1.5rem;}
+  .cd-row{gap:.7rem;}
+}
+</style>
+</head>
+<body>
+
+<!-- CUSTOM CURSOR -->
+<div id="cr"></div>
+<div id="cd"></div>
+
+<!-- SKY LAYERS -->
+<div id="sky-night"></div>
+<div id="sky-day"></div>
+<canvas id="sky-canvas"></canvas>
+<canvas id="stars-canvas"></canvas>
+<div id="sky-overlay"></div>
+
+<!-- NAV -->
+<nav id="nav">
+  <div class="nlogo">Lead<span>·</span>Sniper</div>
+  <ul class="nlinks">
+    <li><a href="#home">Home</a></li>
+    <li><a href="#maps">Maps Tool</a></li>
+    <li><a href="#instagram">Instagram</a></li>
+    <li><a href="#bundle">Bundle</a></li>
+    <li><a href="#pricing">Pricing</a></li>
+    <li><a href="#faq">FAQ</a></li>
+  </ul>
+  <div class="nright">
+    <a href="#contact" class="nbtn nbtn-out">Contact</a>
+    <a href="#pricing" class="nbtn nbtn-solid">Get Started →</a>
+  </div>
+  <button class="burger" id="burger"><span></span><span></span><span></span></button>
+</nav>
+<div class="mob-drawer" id="mobD">
+  <a href="#home" class="ml">Home</a>
+  <a href="#maps" class="ml">Maps Tool</a>
+  <a href="#instagram" class="ml">Instagram</a>
+  <a href="#bundle" class="ml">Bundle</a>
+  <a href="#pricing" class="ml">Pricing</a>
+  <a href="#faq" class="ml">FAQ</a>
+  <a href="#contact" class="mob-cta ml">Get Started →</a>
+</div>
+
+<!-- HERO -->
+<section id="home" class="z5">
+  <div style="position:relative;z-index:2;max-width:950px;margin:0 auto;text-align:center;">
+    <div class="hero-pill"><div class="pdot"></div>Now Accepting Early Access</div>
+    <h1 class="hero-h1">
+      The <span class="gold italic">Sniper's</span><br>
+      <span class="outline">Edge</span> In<br>
+      Lead Gen
+    </h1>
+    <p class="hero-tagline">
+      <strong>Two precision tools. One unfair advantage.</strong><br>
+      Scrape Google Maps businesses and auto-email them. Mine Instagram followers and auto-DM them.
+      Every message AI-personalised to each individual prospect — at scale.
+    </p>
+    <div class="hero-btns">
+      <a href="#pricing" class="btn btn-g">Start Free Trial →</a>
+      <a href="#maps" class="btn btn-gl">See How It Works</a>
+    </div>
+    <div class="hero-stats">
+      <div class="hstat"><div class="n" data-count="47000">0</div><div class="l">Leads Generated</div></div>
+      <div class="hstat"><div class="n" data-count="94">0</div><div class="l">Delivery Rate %</div></div>
+      <div class="hstat"><div class="n" data-count="1200">0</div><div class="l">Active Users</div></div>
+      <div class="hstat"><div class="n" data-count="34">0</div><div class="l">Avg Reply Rate %</div></div>
+    </div>
+    <div class="cd-wrap">
+      <div class="cd-lbl">Early access closes in</div>
+      <div class="cd-row">
+        <div class="cdu"><div class="cdn" id="cdD">00</div><div class="cdl">Days</div></div>
+        <span class="cdsep">:</span>
+        <div class="cdu"><div class="cdn" id="cdH">00</div><div class="cdl">Hrs</div></div>
+        <span class="cdsep">:</span>
+        <div class="cdu"><div class="cdn" id="cdM">00</div><div class="cdl">Min</div></div>
+        <span class="cdsep">:</span>
+        <div class="cdu"><div class="cdn" id="cdS">00</div><div class="cdl">Sec</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="scroll-cue" onclick="document.getElementById('ticker').scrollIntoView({behavior:'smooth'})">
+    <span>Scroll</span><div class="scroll-bar"></div>
+  </div>
+</section>
+
+<!-- TICKER -->
+<div id="ticker"><div class="ttrack" id="ttrack"></div></div>
+
+<!-- PRODUCTS -->
+<section id="products" class="z5"><div class="sec-line"></div>
+  <div class="inner sp">
+    <div class="prods-hd rv"><span class="eyebrow">Choose Your Weapon</span><h2 class="hl">Two tools.<br><em>Infinite leads.</em></h2><div class="rule c"></div><p class="sub" style="margin:0 auto;text-align:center;">Pick one or go all-in with the bundle to hit prospects across two channels simultaneously.</p></div>
+    <div class="prods-grid" style="margin-top:4rem;">
+      <div class="pcard mc rv d1">
+        <span class="pbadge mb">Live Now</span>
+        <div class="picon">🗺️</div>
+        <div class="pname">Google Maps<br>Generator</div>
+        <div class="ptag mt">Lead Scraping + Auto Email</div>
+        <p class="pdesc">Search any niche and location. Scrape hundreds of verified business leads and auto-send AI-personalised emails unique to each business — from your own inbox.</p>
+        <div class="pprice-row"><span class="pprice">£97</span><span class="ppsub">/mo</span></div>
+        <div style="font-size:.6rem;color:rgba(240,235,224,.3);letter-spacing:.1em;text-transform:uppercase;margin-bottom:1.5rem;">14-day free trial · Cancel anytime</div>
+        <a href="#maps" class="pcta mc"><span>Learn More →</span></a>
+      </div>
+      <div class="pcard ic rv d2">
+        <span class="pbadge ib">Live Now</span>
+        <div class="picon">📸</div>
+        <div class="pname">Instagram<br>Generator</div>
+        <div class="ptag it">Follower Mining + Auto DM</div>
+        <p class="pdesc">Target any account's followers. Browse and save qualified leads, then send AI-personalised DMs that feel handwritten — at scale, safely, without bans.</p>
+        <div class="pprice-row"><span class="pprice">£97</span><span class="ppsub">/mo</span></div>
+        <div style="font-size:.6rem;color:rgba(240,235,224,.3);letter-spacing:.1em;text-transform:uppercase;margin-bottom:1.5rem;">14-day free trial · Cancel anytime</div>
+        <a href="#instagram" class="pcta ic"><span>Learn More →</span></a>
+      </div>
+      <div class="pcard bc rv d3">
+        <span class="pbadge bb">Best Value</span>
+        <div class="picon">⚡</div>
+        <div class="pname">Sniper Bundle</div>
+        <div class="ptag bt">Both Tools + Priority Support</div>
+        <p class="pdesc">Both tools together. Hit the same prospect on Google Maps via email AND on Instagram via DM. Multi-touch outreach at a significant saving versus buying separately.</p>
+        <div class="psave">Save £47/mo vs. separate</div>
+        <div class="pprice-row"><span class="pprice">£147</span><span class="ppsub">/mo</span></div>
+        <div style="font-size:.6rem;color:rgba(240,235,224,.3);letter-spacing:.1em;text-transform:uppercase;margin-bottom:1.5rem;">14-day free trial · Cancel anytime</div>
+        <a href="#bundle" class="pcta bc"><span>Claim Bundle →</span></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how" class="z5"><div class="sec-line"></div>
+  <div class="inner sp">
+    <div style="text-align:center;" class="rv"><span class="eyebrow">The Method</span><h2 class="hl">Three shots.<br><em>One pipeline.</em></h2><div class="rule c"></div></div>
+    <div class="how-grid rv" style="margin-top:4rem;">
+      <div class="hstep"><div class="hstep-n">01</div><div class="hstep-ico">🎯</div><h3>Define Your Target</h3><p>Enter a niche + location (Maps) or any Instagram handle. Our system pulls hundreds of verified, relevant prospects in seconds — no manual research.</p><div class="hstep-bar"></div></div>
+      <div class="hstep"><div class="hstep-n">02</div><div class="hstep-ico">💾</div><h3>Save &amp; Qualify</h3><p>Every lead saved with full contact info, ratings, and bio data. Filter, tag, export to CSV or sync to your CRM. Your database, your data.</p><div class="hstep-bar"></div></div>
+      <div class="hstep"><div class="hstep-n">03</div><div class="hstep-ico">🤖</div><h3>AI Sends. You Close.</h3><p>AI writes a unique message for every single prospect referencing their real business data. Sends from your account. Replies land in your inbox. You just close.</p><div class="hstep-bar"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- MAPS SECTION -->
+<section id="maps" class="ps ps-maps z5"><div class="sec-line"></div>
+  <div class="inner">
+    <div class="ps-grid">
+      <div class="rv">
+        <div class="ps-label ml">🗺️ Google Maps Generator</div>
+        <h2 class="hl">Turn Maps into<br>a <em>client machine.</em></h2>
+        <div class="rule"></div>
+        <p style="font-size:.93rem;line-height:1.85;color:rgba(240,235,224,.6);margin-bottom:1.5rem;">Every business on Google Maps is a potential client. Search any niche and city, pull every listing with verified contact data, and watch our AI craft a personalised cold email for each one — sent from your own domain.</p>
+        <ul class="ps-feats">
+          <li><span class="arrow m">→</span>Search any niche + city and get hundreds of leads instantly</li>
+          <li><span class="arrow m">→</span>Pulls business name, email, phone, website, rating &amp; reviews</li>
+          <li><span class="arrow m">→</span>AI reads their Google profile to write a unique email per lead</li>
+          <li><span class="arrow m">→</span>Sends from your own domain — not a shared IP</li>
+          <li><span class="arrow m">→</span>Open tracking, reply detection and follow-up sequences</li>
+          <li><span class="arrow m">→</span>CSV export or native CRM sync (HubSpot, GHL, Salesforce)</li>
+        </ul>
+        <div class="ps-btns">
+          <a href="#pricing" class="btn btn-maps">Start Free — £97/mo</a>
+          <a href="#contact" class="btn btn-gl">Book a Demo</a>
+        </div>
+      </div>
+      <div class="dmock rv d2">
+        <div class="dmc"><div class="dmc-dot r"></div><div class="dmc-dot y"></div><div class="dmc-dot g"></div><div class="dmc-url">app.<b>leadsniper</b>.io/maps</div></div>
+        <div class="dmb">
+          <div class="dmsb">
+            <div class="dmsb-brand"><div class="dmsb-ico m">🗺️</div><div class="dmsb-name">Lead<b>Sniper</b></div></div>
+            <div class="dmsb-lbl">Navigation</div>
+            <div class="dmsb-item act"><span class="ni">⊞</span>Dashboard</div>
+            <div class="dmsb-item"><span class="ni">🔍</span>Generate Leads</div>
+            <div class="dmsb-item"><span class="ni">💾</span>Saved Leads</div>
+            <div class="dmsb-item"><span class="ni">✉️</span>Campaigns</div>
+            <div class="dmsb-item"><span class="ni">⚙️</span>Settings</div>
+            <div class="dmsb-user"><div class="dmsb-avi">BM</div><div><div class="dmsb-uname">Ben M</div><div class="dmsb-uemail">mcben381@gmail.com</div></div></div>
+          </div>
+          <div class="dmm">
+            <div class="dmt"><div><div class="dmt-title">Dashboard</div><div class="dmt-sub">Lead generation overview</div></div><div class="dmt-btn">🔍 Generate →</div></div>
+            <div class="dm-stats">
+              <div class="dm-stat"><div><div class="dsl">Total Leads</div><div class="dsn">847</div></div><div class="dsi">👥</div></div>
+              <div class="dm-stat"><div><div class="dsl">Emailed</div><div class="dsn">612</div></div><div class="dsi">✉️</div></div>
+              <div class="dm-stat"><div><div class="dsl">Replied</div><div class="dsn">208</div></div><div class="dsi">💬</div></div>
+              <div class="dm-stat"><div><div class="dsl">Converted</div><div class="dsn">34</div></div><div class="dsi">📈</div></div>
+            </div>
+            <div class="dm-panel">
+              <div class="dmp-title">📈 Conversion Funnel</div>
+              <div class="dmfr"><span class="dmfl">Found</span><div class="dmfbw"><div class="dmfb mf" style="width:100%"></div></div><span class="dmfp">847 (100%)</span></div>
+              <div class="dmfr"><span class="dmfl">Emailed</span><div class="dmfbw"><div class="dmfb mf" style="width:72%"></div></div><span class="dmfp">612 (72%)</span></div>
+              <div class="dmfr"><span class="dmfl">Replied</span><div class="dmfbw"><div class="dmfb mf" style="width:34%"></div></div><span class="dmfp">208 (34%)</span></div>
+              <div class="dmfr"><span class="dmfl">Converted</span><div class="dmfbw"><div class="dmfb mf" style="width:6%"></div></div><span class="dmfp">34 (4%)</span></div>
+            </div>
+            <div class="dm-panel">
+              <div class="dmp-title">🗺️ Recent Leads</div>
+              <div class="dmlr"><div class="dmlico">🏢</div><div><div class="dmlname">The Smile Studio</div><div class="dmlsub">info@smilestudio.co.uk · ⭐ 4.8</div></div><span class="dmbadge ms">Sent</span></div>
+              <div class="dmlr"><div class="dmlico">🦷</div><div><div class="dmlname">Bright Dental Harrow</div><div class="dmlsub">hello@brightdental.com · ⭐ 4.6</div></div><span class="dmbadge ms">Sent</span></div>
+              <div class="dmlr"><div class="dmlico">🏥</div><div><div class="dmlname">Pearly Whites Clinic</div><div class="dmlsub">contact@pearlywhites.co.uk · ⭐ 4.9</div></div><span class="dmbadge qu">Queued</span></div>
+              <div class="dmlr"><div class="dmlico">🏙️</div><div><div class="dmlname">Central London Dentistry</div><div class="dmlsub">team@cldentistry.co.uk · ⭐ 4.7</div></div><span class="dmbadge nw">New</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- INSTAGRAM SECTION -->
+<section id="instagram" class="ps ps-ig z5"><div class="sec-line"></div>
+  <div class="inner">
+    <div class="ps-grid" style="direction:rtl;">
+      <div class="dmock rv" style="direction:ltr;">
+        <div class="dmc"><div class="dmc-dot r"></div><div class="dmc-dot y"></div><div class="dmc-dot g"></div><div class="dmc-url">app.<b>leadsniper</b>.io/instagram</div></div>
+        <div class="dmb">
+          <div class="dmsb">
+            <div class="dmsb-brand"><div class="dmsb-ico i">📸</div><div class="dmsb-name">Lead<b>Sniper</b></div></div>
+            <div class="dmsb-lbl">Navigation</div>
+            <div class="dmsb-item act"><span class="ni">⊞</span>Dashboard</div>
+            <div class="dmsb-item"><span class="ni">🔍</span>Find Followers</div>
+            <div class="dmsb-item"><span class="ni">💾</span>Saved Leads</div>
+            <div class="dmsb-item"><span class="ni">💬</span>DM Campaigns</div>
+            <div class="dmsb-item"><span class="ni">⚙️</span>Settings</div>
+            <div class="dmsb-user"><div class="dmsb-avi">BM</div><div><div class="dmsb-uname">Ben M</div><div class="dmsb-uemail">mcben381@gmail.com</div></div></div>
+          </div>
+          <div class="dmm">
+            <div class="dmt"><div><div class="dmt-title">Dashboard</div><div class="dmt-sub">Instagram pipeline overview</div></div><div class="dmt-btn">🔍 Find Followers →</div></div>
+            <div class="dm-stats">
+              <div class="dm-stat"><div><div class="dsl">Profiles</div><div class="dsn">1,240</div></div><div class="dsi">👥</div></div>
+              <div class="dm-stat"><div><div class="dsl">DMs Sent</div><div class="dsn">891</div></div><div class="dsi">💬</div></div>
+              <div class="dm-stat"><div><div class="dsl">Replied</div><div class="dsn">249</div></div><div class="dsi">📩</div></div>
+              <div class="dm-stat"><div><div class="dsl">Converted</div><div class="dsn">41</div></div><div class="dsi">📈</div></div>
+            </div>
+            <div class="dm-panel">
+              <div class="dmp-title">📈 Conversion Funnel</div>
+              <div class="dmfr"><span class="dmfl">Found</span><div class="dmfbw"><div class="dmfb if" style="width:100%"></div></div><span class="dmfp">1,240 (100%)</span></div>
+              <div class="dmfr"><span class="dmfl">DMs Sent</span><div class="dmfbw"><div class="dmfb if" style="width:72%"></div></div><span class="dmfp">891 (72%)</span></div>
+              <div class="dmfr"><span class="dmfl">Replied</span><div class="dmfbw"><div class="dmfb if" style="width:28%"></div></div><span class="dmfp">249 (28%)</span></div>
+              <div class="dmfr"><span class="dmfl">Converted</span><div class="dmfbw"><div class="dmfb if" style="width:5%"></div></div><span class="dmfp">41 (5%)</span></div>
+            </div>
+            <div class="dm-panel">
+              <div class="dmp-title">📸 Recent Leads</div>
+              <div class="dmlr"><div class="dmlico">💪</div><div><div class="dmlname">@fitlife_mike</div><div class="dmlsub">12.4k followers · Fitness Coach</div></div><span class="dmbadge is">Sent</span></div>
+              <div class="dmlr"><div class="dmlico">🥗</div><div><div class="dmlname">@nutrition_sara</div><div class="dmlsub">8.7k followers · Nutritionist</div></div><span class="dmbadge is">Sent</span></div>
+              <div class="dmlr"><div class="dmlico">🏋️</div><div><div class="dmlname">@gym_gains_uk</div><div class="dmlsub">23.1k followers · Gym Owner</div></div><span class="dmbadge qu">Queued</span></div>
+              <div class="dmlr"><div class="dmlico">⚡</div><div><div class="dmlname">@strongereveryday_</div><div class="dmlsub">19.8k followers · Personal Trainer</div></div><span class="dmbadge nw">New</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="rv d2" style="direction:ltr;">
+        <div class="ps-label il">📸 Instagram Generator</div>
+        <h2 class="hl">Mine followers.<br><em>Send perfect DMs.</em></h2>
+        <div class="rule"></div>
+        <p style="font-size:.93rem;line-height:1.85;color:rgba(240,235,224,.6);margin-bottom:1.5rem;">Your competitor's followers are your warmest prospects. Target any public account, pull their full follower list, and send AI-personalised DMs that reference their actual bio and posts — automatically, safely, at scale.</p>
+        <ul class="ps-feats">
+          <li><span class="arrow i">→</span>Enter any public handle to pull their entire follower list</li>
+          <li><span class="arrow i">→</span>Filter by follower count, bio keywords, and account type</li>
+          <li><span class="arrow i">→</span>AI reads each bio and posts to craft a relevant personal DM</li>
+          <li><span class="arrow i">→</span>Safe rate-limiting built in — never triggers Instagram detection</li>
+          <li><span class="arrow i">→</span>Full reply tracking and conversation management dashboard</li>
+          <li><span class="arrow i">→</span>One-click lead saving, CSV export or CRM sync</li>
+        </ul>
+        <div class="ps-btns">
+          <a href="#pricing" class="btn btn-ig">Start Free — £97/mo</a>
+          <a href="#contact" class="btn btn-gl">Book a Demo</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- BUNDLE -->
+<section id="bundle" class="z5"><div class="sec-line"></div>
+  <div class="inner sp">
+    <div class="bundle-hd rv"><span class="eyebrow">The Sniper Bundle</span><h2 class="hl">Both tools.<br><em>One price.</em></h2><div class="rule c"></div><p class="sub" style="margin:0 auto;text-align:center;">Hit prospects on two channels simultaneously — email via Maps, DM via Instagram. Same niche. Twice the touchpoints. Dramatically higher conversion.</p></div>
+    <div class="bundle-compare rv">
+      <div class="bccard"><div class="bchead"><div class="bchead-ico">🗺️</div><div class="bchead-title">Google Maps Generator</div></div><ul class="bclist"><li><span class="chk m">✓</span>Unlimited Google Maps scraping</li><li><span class="chk m">✓</span>Full lead dashboard with CSV export</li><li><span class="chk m">✓</span>AI email personalisation engine</li><li><span class="chk m">✓</span>Send from your own email domain</li><li><span class="chk m">✓</span>Open tracking & reply detection</li><li><span class="chk m">✓</span>CRM integrations (HubSpot, GHL)</li></ul></div>
+      <div class="bccard" style="border-color:rgba(225,48,108,.15);"><div class="bchead"><div class="bchead-ico">📸</div><div class="bchead-title">Instagram Generator</div></div><ul class="bclist"><li><span class="chk i">✓</span>Unlimited follower list scraping</li><li><span class="chk i">✓</span>Bio + post AI analysis per lead</li><li><span class="chk i">✓</span>Smart DM personalisation engine</li><li><span class="chk i">✓</span>Safe rate-limited sending (no bans)</li><li><span class="chk i">✓</span>Response tracking dashboard</li><li><span class="chk i">✓</span>Unified lead database + export</li></ul></div>
+    </div>
+    <div class="bundle-cta rv">
+      <div class="btag">🔥 Limited Launch Pricing</div>
+      <div class="bold-price">£194/mo if bought separately</div>
+      <div class="bnew-price">£147<span>/mo</span></div>
+      <div class="bnote">Save £47 every month · 14-day free trial · No contracts · Cancel anytime</div>
+      <div class="bundle-btns">
+        <a href="#contact" class="btn btn-g">Claim the Bundle →</a>
+        <a href="#pricing" class="btn btn-gl">Compare All Plans</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="pricing" class="z5"><div class="sec-line"></div>
+  <div class="inner sp">
+    <div class="pricing-hd rv"><span class="eyebrow">Pricing</span><h2 class="hl">Simple, <em>transparent</em> pricing.</h2><div class="rule c"></div><p class="sub" style="margin:0 auto;text-align:center;">No hidden fees. No setup costs. 14-day free trial on every plan. Upgrade, downgrade or cancel anytime.</p></div>
+    <div class="pricing-grid" style="margin-top:4rem;">
+      <div class="pcrd rv d1">
+        <div class="pico">🗺️</div><div class="pnam">Maps Tool</div><div class="ptg">Google Maps · Auto Email</div>
+        <p class="pdes">Everything you need to scrape Google Maps and send AI-personalised emails at scale from your own domain.</p>
+        <ul class="pperks"><li><span class="pk">→</span>Unlimited Google Maps scraping</li><li><span class="pk">→</span>Full lead dashboard + CSV export</li><li><span class="pk">→</span>AI email personalisation engine</li><li><span class="pk">→</span>Send from your own domain</li><li><span class="pk">→</span>1 CRM integration</li><li><span class="pk">→</span>Email support</li></ul>
+        <div class="pprice">£97<span>/mo</span></div><div class="pnote">14-day free trial · Cancel anytime</div>
+        <a href="#contact" class="pbtn"><span class="pt">Start Free Trial</span></a>
+      </div>
+      <div class="pcrd feat rv d2">
+        <div class="feat-badge">Most Popular</div>
+        <div class="pico">⚡</div><div class="pnam">Sniper Bundle</div><div class="ptg">Maps + Instagram · Save £47/mo</div>
+        <p class="pdes">The full arsenal. Both tools with unified dashboard, 3 user seats, priority support and early access to every new feature.</p>
+        <ul class="pperks"><li><span class="pk">→</span>Everything in both tools</li><li><span class="pk">→</span>Unified cross-channel dashboard</li><li><span class="pk">→</span>3 user seats included</li><li><span class="pk">→</span>All CRM integrations</li><li><span class="pk">→</span>Exclusive bundle templates</li><li><span class="pk">→</span>Priority same-day support</li><li><span class="pk">→</span>Early access to new features</li></ul>
+        <div class="pprice">£147<span>/mo</span></div><div class="pnote">Save £47/mo · 14-day free trial</div>
+        <a href="#contact" class="pbtn"><span class="pt">Claim Bundle Deal →</span></a>
+      </div>
+      <div class="pcrd rv d3">
+        <div class="pico">📸</div><div class="pnam">Instagram Tool</div><div class="ptg">Instagram · Auto DM</div>
+        <p class="pdes">Mine followers from any account and send AI-personalised DMs that convert — safely, at scale.</p>
+        <ul class="pperks"><li><span class="pk">→</span>Unlimited follower scraping</li><li><span class="pk">→</span>Bio + post AI analysis</li><li><span class="pk">→</span>Smart DM personalisation</li><li><span class="pk">→</span>Safe rate-limited sending</li><li><span class="pk">→</span>1 CRM integration</li><li><span class="pk">→</span>Email support</li></ul>
+        <div class="pprice">£97<span>/mo</span></div><div class="pnote">14-day free trial · Cancel anytime</div>
+        <a href="#contact" class="pbtn"><span class="pt">Start Free Trial</span></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features" class="z5"><div class="sec-line"></div>
+  <div class="inner sp">
+    <div style="text-align:center;" class="rv"><span class="eyebrow">Platform Features</span><h2 class="hl">Built for <em>results,</em><br>not complexity.</h2><div class="rule c"></div></div>
+    <div class="feat-grid">
+      <div class="fcard rv d1"><div class="fcard-n">01</div><div class="fcard-ico">🤖</div><h4>AI Personalisation Engine</h4><p>Every message written by AI trained on high-converting cold outreach. References the prospect's actual data — not a template.</p></div>
+      <div class="fcard rv d2"><div class="fcard-n">02</div><div class="fcard-ico">🔍</div><h4>Real-Time Data Scraping</h4><p>Live scraping from Google Maps and Instagram. No stale databases. Every lead pulled fresh with current contact info.</p></div>
+      <div class="fcard rv d3"><div class="fcard-n">03</div><div class="fcard-ico">📊</div><h4>Conversion Dashboard</h4><p>Track every lead from found → contacted → replied → converted. Full funnel visibility with campaign-level analytics.</p></div>
+      <div class="fcard rv d1"><div class="fcard-n">04</div><div class="fcard-ico">🔗</div><h4>CRM Auto-Sync</h4><p>Native integrations with HubSpot, Salesforce, GoHighLevel and Zoho. 500+ tools via Zapier. Zero manual data entry.</p></div>
+      <div class="fcard rv d2"><div class="fcard-n">05</div><div class="fcard-ico">🛡️</div><h4>Safe &amp; Compliant</h4><p>GDPR-compliant data sourcing. Built-in rate limiting. Unsubscribe management handled automatically. Your deliverability stays clean.</p></div>
+      <div class="fcard rv d3"><div class="fcard-n">06</div><div class="fcard-ico">⚡</div><h4>10-Minute Setup</h4><p>Connect your email or Instagram, set your niche, and your first campaign is live in under 10 minutes. No tech skills needed.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section id="testimonials" class="z5"><div class="sec-line"></div>
+  <div class="inner sp">
+    <div class="testi-hd rv"><span class="eyebrow">Real Results</span><h2 class="hl">What our users <em>say.</em></h2><div class="rule c"></div></div>
+    <div class="car-wrap rv">
+      <div class="car-track" id="carTrack">
+        <div class="car-slide">
+          <div class="tcard"><div class="tstars">★★★★★</div><div class="tqm">"</div><p class="tbody">Within 30 days of using the Maps tool I had 47 discovery calls booked from local gyms. The AI emails are genuinely impressive — prospects think I wrote each one personally. Closed 4 clients from that campaign alone.</p><div class="tauthor"><div class="tavi">JM</div><div><div class="tname">James Mitchell</div><div class="trole">Digital Marketing Agency</div></div></div><div class="tresult"><div class="tresult-n">47</div><div class="tresult-l">Discovery calls in<br>the first 30 days</div></div></div>
+          <div class="tcard"><div class="tstars">★★★★★</div><div class="tqm">"</div><p class="tbody">The Instagram tool is unreal for targeting fitness influencer followers. Pulled 1,200 leads from 3 competitor accounts and hit a 28% DM response rate. That's unprecedented for cold outreach — nothing comes close.</p><div class="tauthor"><div class="tavi">SR</div><div><div class="tname">Sarah Reynolds</div><div class="trole">Fitness Brand Founder</div></div></div><div class="tresult"><div class="tresult-n">28%</div><div class="tresult-l">DM response rate<br>on cold outreach</div></div></div>
+          <div class="tcard"><div class="tstars">★★★★★</div><div class="tqm">"</div><p class="tbody">The bundle pays for itself with one client. Email via Maps and DM the same niche on Instagram — multi-touch is why I went from 3 clients to 11 in two months. Completely changed how I run my agency.</p><div class="tauthor"><div class="tavi">TK</div><div><div class="tname">Thomas Keane</div><div class="trole">SEO Agency Owner</div></div></div><div class="tresult"><div class="tresult-n">11</div><div class="tresult-l">Clients in 2 months<br>using the bundle</div></div></div>
+        </div>
+        <div class="car-slide">
+          <div class="tcard"><div class="tstars">★★★★★</div><div class="tqm">"</div><p class="tbody">I was sceptical about yet another lead gen tool. But the personalisation is on another level — it referenced our prospects' actual Google reviews in the email. Reply rates tripled overnight. Genuinely shocked.</p><div class="tauthor"><div class="tavi">AP</div><div><div class="tname">Aisha Patel</div><div class="trole">B2B SaaS Founder</div></div></div><div class="tresult"><div class="tresult-n">3×</div><div class="tresult-l">Reply rate increase<br>vs. previous tool</div></div></div>
+          <div class="tcard"><div class="tstars">★★★★★</div><div class="tqm">"</div><p class="tbody">Setup took 8 minutes. Not exaggerating. Connected my Gmail, searched "accountants in Leeds", and my first email campaign was running before I finished my morning coffee. This tool is ridiculous value.</p><div class="tauthor"><div class="tavi">MW</div><div><div class="tname">Marcus Webb</div><div class="trole">Freelance Consultant</div></div></div><div class="tresult"><div class="tresult-n">8</div><div class="tresult-l">Minutes to first<br>live campaign</div></div></div>
+          <div class="tcard"><div class="tstars">★★★★★</div><div class="tqm">"</div><p class="tbody">We white-labelled this and sold it as a service to our marketing clients. It now generates £9k/mo in additional revenue for our agency. Best investment we've made in three years of running this business.</p><div class="tauthor"><div class="tavi">LC</div><div><div class="tname">Laura Chen</div><div class="trole">Agency Director, Cascade</div></div></div><div class="tresult"><div class="tresult-n">£9k</div><div class="tresult-l">New MRR from<br>reselling the tool</div></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="car-controls rv">
+      <button class="car-btn" id="cPrev">←</button>
+      <div class="car-dots" id="cDots"></div>
+      <button class="car-btn" id="cNext">→</button>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq" class="z5"><div class="sec-line"></div>
+  <div class="inner sp">
+    <div class="faq-hd rv"><span class="eyebrow">FAQ</span><h2 class="hl">Got <em>questions?</em></h2><div class="rule c"></div></div>
+    <div class="faq-list rv">
+      <div class="faq-item"><button class="faq-q">How does the Maps scraper find email addresses? <span class="faq-ico">+</span></button><div class="faq-a">Our scraper pulls all publicly listed contact information from Google Maps business profiles — including emails on their profiles or linked websites. Every email is verified for deliverability before hitting your dashboard.</div></div>
+      <div class="faq-item"><button class="faq-q">Will Instagram ban my account for sending DMs? <span class="faq-ico">+</span></button><div class="faq-a">No. Our tool uses built-in safe rate-limiting that mirrors normal human behaviour — daily DM caps, natural delays between sends, and message variation rotation. Thousands of users run this daily without any account issues.</div></div>
+      <div class="faq-item"><button class="faq-q">How personalised are the AI messages really? <span class="faq-ico">+</span></button><div class="faq-a">Very. For Maps emails, the AI reads the business's name, location, rating, review highlights, and website. For Instagram DMs, it reads their bio, recent posts, and handle. Every message is completely unique — prospects consistently say it felt hand-written.</div></div>
+      <div class="faq-item"><button class="faq-q">Do emails send from your servers or mine? <span class="faq-ico">+</span></button><div class="faq-a">Your own domain and inbox. You connect your Google Workspace, Outlook, or any SMTP account and all emails go from you. Replies land in your inbox. Your sender reputation stays entirely under your control.</div></div>
+      <div class="faq-item"><button class="faq-q">Is this GDPR compliant? <span class="faq-ico">+</span></button><div class="faq-a">Yes. We only scrape publicly listed B2B professional contact data. B2B outreach to business contacts falls under GDPR's legitimate interest basis. We also include automatic unsubscribe mechanisms and suppression list management.</div></div>
+      <div class="faq-item"><button class="faq-q">Is there a free trial? Can I cancel anytime? <span class="faq-ico">+</span></button><div class="faq-a">Yes to both. Every plan includes a 14-day free trial — no credit card required. Full access to scrape real leads and send real messages. Cancel anytime, no penalties. Month-to-month only, no annual lock-ins.</div></div>
+      <div class="faq-item"><button class="faq-q">What do I own when I cancel? <span class="faq-ico">+</span></button><div class="faq-a">All of your leads are yours. Export your entire lead database to CSV at any time before or after cancelling. We never lock your data — everything you've scraped is available for download regardless of plan status.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact" class="z5"><div class="sec-line"></div>
+  <div class="inner sp">
+    <div class="contact-grid">
+      <div class="rv">
+        <span class="eyebrow">Get In Touch</span>
+        <h2 class="clhs">Ready to start<br><em>generating leads?</em></h2>
+        <div class="rule"></div>
+        <p class="clhs">Start your 14-day free trial, book a live demo, or ask us anything. We reply within 2 hours on business days — no bots, no scripts, real people.</p>
+        <div style="margin-top:2rem;">
+          <div class="cdet"><span class="cdet-ico">📧</span><span class="cdet-txt">hello@leadsniper.io</span></div>
+          <div class="cdet"><span class="cdet-ico">📞</span><span class="cdet-txt">+44 (0) 20 1234 5678</span></div>
+          <div class="cdet"><span class="cdet-ico">📍</span><span class="cdet-txt">London, United Kingdom</span></div>
+          <div class="cdet"><span class="cdet-ico">⏱️</span><span class="cdet-txt">Average reply time: under 2 hours</span></div>
+        </div>
+      </div>
+      <div class="cform rv d2">
+        <div class="frow2">
+          <div class="fw"><input type="text" placeholder="First Name"><div class="fwl"></div></div>
+          <div class="fw"><input type="text" placeholder="Last Name"><div class="fwl"></div></div>
+        </div>
+        <div class="frow2">
+          <div class="fw"><input type="email" placeholder="Email Address"><div class="fwl"></div></div>
+          <div class="fw"><input type="tel" placeholder="Phone Number"><div class="fwl"></div></div>
+        </div>
+        <div class="fw"><select><option value="" disabled selected>I'm interested in...</option><option>Google Maps Tool — £97/mo</option><option>Instagram Tool — £97/mo</option><option>Sniper Bundle — £147/mo</option><option>Just exploring / have a question</option></select><div class="fwl"></div></div>
+        <div class="fw"><textarea placeholder="Tell us about your business and goals..."></textarea><div class="fwl"></div></div>
+        <button class="fsub">Send Message →</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="inner">
+    <div class="ft-top">
+      <div><span class="ft-logo">Lead<span>·</span>Sniper</span><p class="ft-desc">AI-powered lead generation for agencies and businesses. Scrape Google Maps and mine Instagram followers — then auto-send personalised outreach at scale.</p></div>
+      <div class="ft-col"><h5>Products</h5><ul><li><a href="#maps">Google Maps Tool</a></li><li><a href="#instagram">Instagram Tool</a></li><li><a href="#bundle">Sniper Bundle</a></li><li><a href="#pricing">Pricing</a></li></ul></div>
+      <div class="ft-col"><h5>Company</h5><ul><li><a href="#how">How It Works</a></li><li><a href="#features">Features</a></li><li><a href="#testimonials">Results</a></li><li><a href="#contact">Contact</a></li></ul></div>
+      <div class="ft-col"><h5>Legal</h5><ul><li><a href="#">Privacy Policy</a></li><li><a href="#">Terms of Service</a></li><li><a href="#">Cookie Policy</a></li><li><a href="#">GDPR</a></li></ul></div>
+    </div>
+    <div class="ft-bot">
+      <p class="ft-copy">© 2026 <b>Lead Sniper</b>. All rights reserved.</p>
+      <div class="ft-soc"><a href="#">Instagram</a><a href="#">LinkedIn</a><a href="#">Twitter / X</a></div>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* =====================================================
+   CUSTOM CURSOR
+===================================================== */
+const ring=document.getElementById('cr'),dot=document.getElementById('cd');
+let mx=window.innerWidth/2,my=window.innerHeight/2;
+let rx=mx,ry=my;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;dot.style.left=mx+'px';dot.style.top=my+'px';},{passive:true});
+(function animCursor(){
+  rx+=(mx-rx)*.14;ry+=(my-ry)*.14;
+  ring.style.left=rx+'px';ring.style.top=ry+'px';
+  requestAnimationFrame(animCursor);
+})();
+document.querySelectorAll('a,button,.car-dot,[onclick]').forEach(el=>{
+  el.addEventListener('mouseenter',()=>document.body.classList.add('hovering'));
+  el.addEventListener('mouseleave',()=>document.body.classList.remove('hovering'));
+});
+document.addEventListener('mousedown',()=>document.body.classList.add('clicking'));
+document.addEventListener('mouseup',()=>document.body.classList.remove('clicking'));
+
+/* =====================================================
+   CINEMATIC DAY/NIGHT SKY
+   - Two real photos (night + day) that cross-fade
+   - Canvas overlay for atmospheric colour + stars
+   - Full 90-second cycle
+===================================================== */
+(function(){
+  const nightEl=document.getElementById('sky-night');
+  const dayEl=document.getElementById('sky-day');
+  const sc=document.getElementById('sky-canvas');
+  const stc=document.getElementById('stars-canvas');
+  const sCtx=sc.getContext('2d');
+  const starCtx=stc.getContext('2d');
+  const CYCLE=90000; // 90s full cycle
+  const PI2=Math.PI*2;
+  let W,H,stars=[],shooters=[];
+  const rnd=(a,b)=>a+Math.random()*(b-a);
+
+  function resize(){
+    W=sc.width=stc.width=innerWidth;
+    H=sc.height=stc.height=innerHeight;
+    buildStars();
+  }
+  function buildStars(){
+    stars=[];
+    for(let i=0;i<280;i++)
+      stars.push({x:rnd(0,W),y:rnd(0,H*.65),r:rnd(.1,.95),a:rnd(.2,.9),tw:rnd(0,PI2),tws:rnd(.004,.02)});
+  }
+  const spawnShooter=()=>shooters.push({x:rnd(W*.05,W*.9),y:rnd(0,H*.4),len:rnd(120,260),sp:rnd(12,22),ang:rnd(.18,.45),a:1,trail:[]});
+
+  /* Day-night palette keyframes: [t(0-1), nightPhotoOpacity(0-1), dayPhotoOpacity(0-1), overlayR,G,B, overlayA, starsAlpha] */
+  const keys=[
+    [0.00, 1,0,  0,1,8,    0.18, 1.0],  // midnight
+    [0.18, 1,0,  0,2,12,   0.12, 1.0],  // late night
+    [0.24, 1,.05, 8,18,45, 0.10, 0.75], // pre-dawn
+    [0.28, .6,.3, 70,35,15,0.25, 0.4],  // dawn blush
+    [0.32, .2,.7, 180,95,40,0.2, 0.05], // sunrise
+    [0.38, 0,1,  140,180,220,0.08,0.0], // morning
+    [0.50, 0,1,  80,140,210, 0.05,0.0], // noon
+    [0.62, 0,1,  120,160,220,0.06,0.0], // afternoon
+    [0.68, .1,.9, 200,110,35,0.22,0.0], // golden hour
+    [0.74, .4,.6, 160,65,20, 0.3, 0.05],// sunset
+    [0.80, .7,.3, 55,25,55,  0.25,0.35],// dusk
+    [0.86, .9,.1, 5,5,20,   0.18,0.75], // evening
+    [1.00, 1,0,  0,1,8,    0.18, 1.0],  // midnight again
+  ];
+
+  function lerp(a,b,t){return a+(b-a)*t;}
+  function getPalette(t){
+    let k1=keys[0],k2=keys[keys.length-1];
+    for(let i=0;i<keys.length-1;i++){if(t>=keys[i][0]&&t<=keys[i+1][0]){k1=keys[i];k2=keys[i+1];break;}}
+    const span=(k2[0]-k1[0])||0.001;
+    const f=(t-k1[0])/span;
+    return{
+      nOp:lerp(k1[1],k2[1],f),
+      dOp:lerp(k1[2],k2[2],f),
+      ovR:Math.round(lerp(k1[3],k2[3],f)),
+      ovG:Math.round(lerp(k1[4],k2[4],f)),
+      ovB:Math.round(lerp(k1[5],k2[5],f)),
+      ovA:lerp(k1[6],k2[6],f),
+      stA:lerp(k1[7],k2[7],f)
+    };
+  }
+
+  let last=0;
+  function draw(ts){
+    const dt=Math.min((ts-last)/16,3);last=ts;
+    const t=(ts%CYCLE)/CYCLE;
+    const p=getPalette(t);
+
+    /* Update photo opacities via CSS — smooth 8s transition already set */
+    nightEl.style.opacity=p.nOp;
+    dayEl.style.opacity=p.dOp;
+
+    /* Sky canvas: atmospheric colour overlay */
+    sCtx.clearRect(0,0,W,H);
+    const grad=sCtx.createLinearGradient(0,0,0,H*.65);
+    grad.addColorStop(0,`rgba(${p.ovR},${p.ovG},${p.ovB},${p.ovA})`);
+    grad.addColorStop(.5,`rgba(${p.ovR},${p.ovG},${p.ovB},${p.ovA*.5})`);
+    grad.addColorStop(1,'rgba(0,0,0,0)');
+    sCtx.fillStyle=grad;
+    sCtx.fillRect(0,0,W,H*.65);
+
+    /* Stars canvas */
+    starCtx.clearRect(0,0,W,H);
+    if(p.stA>0.02){
+      stars.forEach(s=>{
+        s.tw+=s.tws*dt;
+        const tw=.5+.5*Math.sin(s.tw);
+        const alpha=s.a*tw*p.stA;
+        if(alpha<.02)return;
+        starCtx.beginPath();starCtx.arc(s.x,s.y,s.r,0,PI2);
+        starCtx.fillStyle=`rgba(220,225,245,${alpha})`;starCtx.fill();
+        if(s.r>.7&&tw>.8){
+          starCtx.beginPath();starCtx.arc(s.x,s.y,s.r*4,0,PI2);
+          starCtx.fillStyle=`rgba(220,225,245,${alpha*.06})`;starCtx.fill();
+        }
+      });
+    }
+    /* Milky Way band at night */
+    if(p.stA>.35){
+      const mwG=starCtx.createLinearGradient(W*.1,0,W*.75,H*.55);
+      mwG.addColorStop(0,'transparent');
+      mwG.addColorStop(.3,`rgba(55,50,100,${p.stA*.11})`);
+      mwG.addColorStop(.5,`rgba(75,65,130,${p.stA*.16})`);
+      mwG.addColorStop(.7,`rgba(50,45,90,${p.stA*.09})`);
+      mwG.addColorStop(1,'transparent');
+      starCtx.fillStyle=mwG;starCtx.fillRect(0,0,W,H*.6);
+    }
+    /* Shooting stars */
+    if(p.stA>.5){
+      shooters=shooters.filter(s=>s.a>.015);
+      shooters.forEach(s=>{
+        s.x-=Math.cos(s.ang)*s.sp*dt;
+        s.y+=Math.sin(s.ang)*s.sp*dt;
+        s.a*=.965;s.trail.push({x:s.x,y:s.y});
+        if(s.trail.length>16)s.trail.shift();
+        for(let i=1;i<s.trail.length;i++){
+          const prog=i/s.trail.length,tp=s.trail[i-1],tt=s.trail[i];
+          starCtx.beginPath();starCtx.moveTo(tp.x,tp.y);starCtx.lineTo(tt.x,tt.y);
+          starCtx.strokeStyle=`rgba(210,200,170,${s.a*prog*p.stA*.55})`;
+          starCtx.lineWidth=.7+prog*1.2;starCtx.stroke();
+        }
+        const hg=starCtx.createRadialGradient(s.x,s.y,0,s.x,s.y,5);
+        hg.addColorStop(0,`rgba(235,218,158,${s.a*p.stA*.88})`);hg.addColorStop(1,'transparent');
+        starCtx.fillStyle=hg;starCtx.beginPath();starCtx.arc(s.x,s.y,5,0,PI2);starCtx.fill();
+      });
+    }
+    /* Sun glow during day */
+    if(p.stA<.4&&p.dOp>.1){
+      const sunT=((t-.28)/.5);
+      if(sunT>0&&sunT<1){
+        const sx=W*(.12+sunT*.76),sy=H*.5-Math.sin(sunT*Math.PI)*H*.46;
+        const sg=starCtx.createRadialGradient(sx,sy,0,sx,sy,W*.1);
+        const int=p.dOp*(.5-Math.abs(sunT-.5));
+        sg.addColorStop(0,`rgba(255,248,200,${int*.4})`);
+        sg.addColorStop(.3,`rgba(255,220,120,${int*.15})`);
+        sg.addColorStop(1,'transparent');
+        starCtx.fillStyle=sg;starCtx.beginPath();starCtx.arc(sx,sy,W*.1,0,PI2);starCtx.fill();
+        starCtx.beginPath();starCtx.arc(sx,sy,W*.018,0,PI2);
+        starCtx.fillStyle=`rgba(255,252,220,${Math.min(1,int*2)})`;starCtx.fill();
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+  window.addEventListener('resize',resize,{passive:true});
+  resize();requestAnimationFrame(draw);
+  (function sched(){spawnShooter();setTimeout(sched,rnd(3500,8000));})();
+})();
+
+/* =====================================================
+   PARALLAX HERO BG on scroll
+===================================================== */
+window.addEventListener('scroll',()=>{
+  const y=scrollY*.28;
+  document.getElementById('sky-night').style.transform=`translateY(${y}px)`;
+  document.getElementById('sky-day').style.transform=`translateY(${y}px)`;
+},{passive:true});
+
+/* =====================================================
+   COUNTDOWN
+===================================================== */
+(function(){
+  const launch=new Date(Date.now()+30*24*60*60*1e3);
+  const pad=n=>String(n).padStart(2,'0');
+  const tick=()=>{
+    const d=launch-Date.now();if(d<0)return;
+    document.getElementById('cdD').textContent=pad(Math.floor(d/864e5));
+    document.getElementById('cdH').textContent=pad(Math.floor(d%864e5/36e5));
+    document.getElementById('cdM').textContent=pad(Math.floor(d%36e5/6e4));
+    document.getElementById('cdS').textContent=pad(Math.floor(d%6e4/1e3));
+  };
+  tick();setInterval(tick,1e3);
+})();
+
+/* =====================================================
+   COUNT-UP
+===================================================== */
+function countUp(el,target){
+  const dur=2300,start=performance.now();
+  const isK=target>999,isPct=[94,34].includes(target);
+  (function step(now){
+    const p=Math.min((now-start)/dur,1),v=Math.floor(p*target);
+    el.textContent=isK?Math.floor(v/1e3)+'k+':(isPct?v+'%':v+'+');
+    if(p<1)requestAnimationFrame(step);
+    else el.textContent=isK?Math.floor(target/1e3)+'k+':(isPct?target+'%':target+'+');
+  })(start);
+}
+
+/* =====================================================
+   SCROLL REVEAL
+===================================================== */
+const revIO=new IntersectionObserver(es=>{
+  es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('vis');revIO.unobserve(e.target);}});
+},{threshold:.1});
+document.querySelectorAll('.rv').forEach(el=>revIO.observe(el));
+
+const countIO=new IntersectionObserver(es=>{
+  es.forEach(e=>{if(e.isIntersecting){countUp(e.target,+e.target.dataset.count);countIO.unobserve(e.target);}});
+},{threshold:.5});
+document.querySelectorAll('[data-count]').forEach(el=>countIO.observe(el));
+
+/* =====================================================
+   ACTIVE NAV
+===================================================== */
+const navIO=new IntersectionObserver(es=>{
+  es.forEach(e=>{
+    if(!e.isIntersecting)return;
+    document.querySelectorAll('.nlinks a').forEach(a=>a.classList.remove('active'));
+    const a=document.querySelector(`.nlinks a[href="#${e.target.id}"]`);
+    if(a)a.classList.add('active');
+  });
+},{threshold:.35,rootMargin:'-72px 0px -45% 0px'});
+['home','maps','instagram','bundle','pricing','features','testimonials','faq','contact'].forEach(id=>{
+  const el=document.getElementById(id);if(el)navIO.observe(el);
+});
+
+/* =====================================================
+   NAV SCROLL
+===================================================== */
+window.addEventListener('scroll',()=>document.getElementById('nav').classList.toggle('scrolled',scrollY>80),{passive:true});
+
+/* =====================================================
+   BURGER
+===================================================== */
+const burg=document.getElementById('burger'),mob=document.getElementById('mobD');
+let mOpen=false;
+function toggleMob(){
+  mOpen=!mOpen;
+  burg.classList.toggle('open',mOpen);
+  mob.classList.toggle('open',mOpen);
+  document.body.style.overflow=mOpen?'hidden':'';
+}
+burg.addEventListener('click',toggleMob);
+document.querySelectorAll('.ml').forEach(a=>a.addEventListener('click',()=>{if(mOpen)toggleMob();}));
+
+/* =====================================================
+   TICKER
+===================================================== */
+(function(){
+  const items=['Google Maps Lead Scraper','Instagram DM Automation','AI-Personalised Outreach','14-Day Free Trial','GDPR Compliant','No Long Contracts','34% Avg Reply Rate','Sends From Your Email','Safe Rate Limiting','Real-Time Lead Scoring'];
+  const t=document.getElementById('ttrack');
+  t.innerHTML=[...items,...items,...items,...items].map(i=>`<div class="titem">${i}</div>`).join('');
+})();
+
+/* =====================================================
+   CAROUSEL
+===================================================== */
+(function(){
+  const track=document.getElementById('carTrack');
+  const dotsWrap=document.getElementById('cDots');
+  const slides=track.querySelectorAll('.car-slide');
+  const total=slides.length;
+  let cur=0;
+  for(let i=0;i<total;i++){
+    const d=document.createElement('div');
+    d.className='car-dot'+(i===0?' act':'');
+    d.onclick=()=>go(i);
+    dotsWrap.appendChild(d);
+  }
+  function go(n){
+    cur=(n+total)%total;
+    track.style.transform=`translateX(-${cur*100}%)`;
+    dotsWrap.querySelectorAll('.car-dot').forEach((d,i)=>d.classList.toggle('act',i===cur));
+  }
+  document.getElementById('cPrev').onclick=()=>go(cur-1);
+  document.getElementById('cNext').onclick=()=>go(cur+1);
+  setInterval(()=>go(cur+1),7e3);
+})();
+
+/* =====================================================
+   FAQ
+===================================================== */
+document.querySelectorAll('.faq-q').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const item=btn.parentElement,was=item.classList.contains('open');
+    document.querySelectorAll('.faq-item').forEach(i=>i.classList.remove('open'));
+    if(!was)item.classList.add('open');
+  });
+});
+</script>
+</body>
+</html>
