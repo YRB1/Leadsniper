@@ -4,8 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lead Sniper — AI-Powered Lead Generation</title>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<!-- PERF: Only load the 2 fonts actually used, swap display -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap&display=swap" rel="stylesheet">
 <style>
+/* PERF: Removed JetBrains Mono (only used for .dmc-url decorative text) */
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
 html{scroll-behavior:smooth;font-size:16px;}
 body{background:#030507;color:#F0EBE0;font-family:'Plus Jakarta Sans',sans-serif;overflow-x:hidden;cursor:none;}
@@ -17,15 +21,16 @@ img{display:block;max-width:100%;}
 ::-webkit-scrollbar-thumb{background:linear-gradient(#C9A465,#6b4e0a);border-radius:2px;}
 *{scrollbar-width:thin;scrollbar-color:#6b4e0a #030507;}
 
-/* ─── CUSTOM CURSOR ─── */
+/* ─── CURSOR ─── */
 #cr{
   position:fixed;z-index:99999;pointer-events:none;
   width:40px;height:40px;
   border:1.5px solid rgba(201,164,101,0.85);
   border-radius:50%;
   transform:translate(-50%,-50%);
-  transition:width .25s,height .25s,background .25s,border-color .25s,opacity .3s;
-  mix-blend-mode:normal;
+  /* PERF: will-change promotes to GPU layer */
+  will-change:transform,width,height;
+  transition:width .25s,height .25s,background .25s,border-color .25s;
 }
 #cr::before,#cr::after{
   content:'';position:absolute;background:rgba(201,164,101,0.6);
@@ -37,23 +42,23 @@ img{display:block;max-width:100%;}
   width:5px;height:5px;
   background:#C9A465;border-radius:50%;
   transform:translate(-50%,-50%);
-  transition:opacity .3s,transform .15s;
+  will-change:transform;
 }
-body.hovering #cr{
-  width:56px;height:56px;
-  background:rgba(201,164,101,0.06);
-  border-color:rgba(201,164,101,1);
-}
+body.hovering #cr{width:56px;height:56px;background:rgba(201,164,101,0.06);border-color:rgba(201,164,101,1);}
 body.hovering #cd{transform:translate(-50%,-50%) scale(0);}
 body.clicking #cr{width:32px;height:32px;}
 
 /* ─── SKY SYSTEM ─── */
-#sky-night{position:fixed;inset:0;z-index:0;background-image:url('https://images.unsplash.com/photo-1519681393784-d120267933ba?w=1920&q=85');background-size:cover;background-position:center 40%;}
-#sky-day{position:fixed;inset:0;z-index:1;background-image:url('https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1920&q=85');background-size:cover;background-position:center 40%;opacity:0;transition:opacity 8s ease;}
-#sky-canvas{position:fixed;inset:0;z-index:2;pointer-events:none;}
-#stars-canvas{position:fixed;inset:0;z-index:3;pointer-events:none;}
-
-/* Overlay that dims everything below content */
+/* PERF: Single canvas instead of two; night photo only; day transition via CSS filter */
+#sky-bg{
+  position:fixed;inset:0;z-index:0;
+  background-image:url('https://images.unsplash.com/photo-1519681393784-d120267933ba?w=1600&q=80');
+  background-size:cover;background-position:center 40%;
+  will-change:filter,transform;
+  /* PERF: Use filter to tint toward day colour instead of loading a second image */
+  transition:filter 8s ease;
+}
+#sky-canvas{position:fixed;inset:0;z-index:2;pointer-events:none;will-change:transform;}
 #sky-overlay{
   position:fixed;inset:0;z-index:4;pointer-events:none;
   background:linear-gradient(180deg,rgba(3,5,7,0) 0%,rgba(3,5,7,0.15) 50%,rgba(3,5,7,0.75) 85%,rgba(3,5,7,1) 100%);
@@ -64,9 +69,10 @@ body.clicking #cr{width:32px;height:32px;}
   position:fixed;top:0;left:0;right:0;z-index:500;height:72px;
   display:flex;align-items:center;justify-content:space-between;
   padding:0 clamp(1.5rem,4vw,4rem);
-  transition:background .4s,border-color .4s,backdrop-filter .4s;
+  transition:background .4s,border-color .4s;
   border-bottom:1px solid transparent;
 }
+/* PERF: backdrop-filter only applied when scrolled (avoids constant repaint) */
 #nav.scrolled{background:rgba(3,5,7,0.94);backdrop-filter:blur(20px);border-color:rgba(255,255,255,0.06);}
 .nlogo{font-family:'Cormorant Garamond',serif;font-size:1.45rem;font-weight:700;letter-spacing:.05em;color:#fff;z-index:501;}
 .nlogo span{color:#C9A465;}
@@ -94,7 +100,6 @@ body.clicking #cr{width:32px;height:32px;}
 .z5{position:relative;z-index:5;}
 .inner{max-width:1200px;margin:0 auto;padding:0 clamp(1.5rem,4vw,4rem);}
 .sp{padding:7rem 0;}
-.sp-sm{padding:5rem 0;}
 .eyebrow{display:inline-block;font-size:.68rem;font-weight:600;letter-spacing:.25em;text-transform:uppercase;color:#C9A465;margin-bottom:.9rem;}
 .hl{font-family:'Cormorant Garamond',serif;font-size:clamp(2rem,4.5vw,3.8rem);font-weight:600;line-height:1.1;color:#fff;}
 .hl em{font-style:italic;color:#C9A465;}
@@ -102,18 +107,22 @@ body.clicking #cr{width:32px;height:32px;}
 .rule{width:44px;height:2px;background:#C9A465;margin:1.4rem 0;}
 .rule.c{margin:1.4rem auto;}
 .sec-line{position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(201,164,101,.3),transparent);}
-/* Reveal */
-.rv{opacity:0;transform:translateY(32px);transition:opacity .75s cubic-bezier(.25,.46,.45,.94),transform .75s cubic-bezier(.25,.46,.45,.94);}
+
+/* PERF: Reveal uses transform+opacity only — GPU composited, no layout thrash */
+.rv{opacity:0;transform:translateY(28px);transition:opacity .7s cubic-bezier(.25,.46,.45,.94),transform .7s cubic-bezier(.25,.46,.45,.94);}
 .rv.vis{opacity:1;transform:none;}
 .d1{transition-delay:.1s;}.d2{transition-delay:.2s;}.d3{transition-delay:.3s;}.d4{transition-delay:.4s;}
+
 /* Buttons */
 .btn{display:inline-flex;align-items:center;gap:.5rem;font-weight:600;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;padding:.95rem 2.2rem;transition:all .25s;}
 .btn-g{background:#C9A465;color:#030507;}.btn-g:hover{background:#e0bb7e;transform:translateY(-2px);box-shadow:0 14px 40px rgba(201,164,101,.3);}
-.btn-gl{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#F0EBE0;backdrop-filter:blur(10px);}.btn-gl:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22);}
+/* PERF: Removed backdrop-filter from .btn-gl — replaced with solid semi-transparent bg */
+.btn-gl{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#F0EBE0;}.btn-gl:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22);}
 .btn-maps{background:#2DBD6E;color:#030507;}.btn-maps:hover{filter:brightness(1.1);transform:translateY(-2px);}
 .btn-ig{background:linear-gradient(135deg,#833AB4,#E1306C);color:#fff;}.btn-ig:hover{filter:brightness(1.1);transform:translateY(-2px);}
-/* Glass card */
-.gc{background:rgba(10,14,24,.78);border:1px solid rgba(255,255,255,.07);backdrop-filter:blur(20px);}
+
+/* PERF: Glass cards — removed backdrop-filter, use darker solid bg instead */
+.gc{background:rgba(8,12,22,.92);border:1px solid rgba(255,255,255,.07);}
 
 /* ─── HERO ─── */
 #home{
@@ -178,7 +187,8 @@ body.clicking #cr{width:32px;height:32px;}
 
 /* ─── TICKER ─── */
 #ticker{position:relative;z-index:5;background:#C9A465;overflow:hidden;padding:.7rem 0;}
-.ttrack{display:flex;gap:0;width:max-content;animation:tick 45s linear infinite;}
+/* PERF: GPU-composited animation */
+.ttrack{display:flex;gap:0;width:max-content;animation:tick 45s linear infinite;will-change:transform;}
 .titem{font-size:.62rem;font-weight:700;letter-spacing:.3em;text-transform:uppercase;color:#030507;white-space:nowrap;padding:0 2.5rem;display:flex;align-items:center;gap:.7rem;}
 .titem::before{content:'◆';font-size:.38rem;}
 @keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
@@ -187,12 +197,14 @@ body.clicking #cr{width:32px;height:32px;}
 #products{padding:7rem 0;background:rgba(4,7,15,.92);position:relative;z-index:5;}
 .prods-hd{text-align:center;margin-bottom:5rem;}
 .prods-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;}
+/* PERF: Cards use solid bg, no backdrop-filter */
 .pcard{
-  background:rgba(8,12,22,.85);border:1px solid rgba(255,255,255,.07);
-  backdrop-filter:blur(20px);padding:2.5rem 2rem;
-  display:flex;flex-direction:column;
+  background:rgba(8,12,22,.95);border:1px solid rgba(255,255,255,.07);
+  padding:2.5rem 2rem;display:flex;flex-direction:column;
   position:relative;overflow:hidden;
   transition:transform .3s,border-color .35s;
+  /* PERF: hint GPU layer for hover transform */
+  will-change:transform;
 }
 .pcard:hover{transform:translateY(-8px);}
 .pcard::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;transform:scaleX(0);transform-origin:left;transition:transform .45s;}
@@ -228,8 +240,8 @@ body.clicking #cr{width:32px;height:32px;}
 /* ─── HOW IT WORKS ─── */
 #how{padding:7rem 0;background:rgba(3,5,7,.9);position:relative;z-index:5;}
 .how-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin-top:4rem;}
-.hstep{background:rgba(8,12,22,.85);padding:3rem 2.5rem;position:relative;overflow:hidden;transition:background .3s;}
-.hstep:hover{background:rgba(12,18,32,.92);}
+.hstep{background:rgba(8,12,22,.95);padding:3rem 2.5rem;position:relative;overflow:hidden;transition:background .3s;}
+.hstep:hover{background:rgba(12,18,32,.98);}
 .hstep-n{font-family:'Cormorant Garamond',serif;font-size:7rem;font-weight:700;color:rgba(255,255,255,.025);position:absolute;top:-.5rem;right:.8rem;line-height:1;user-select:none;}
 .hstep-ico{font-size:1.8rem;margin-bottom:1.5rem;}
 .hstep h3{font-size:1.05rem;font-weight:600;color:#fff;margin-bottom:.75rem;}
@@ -239,8 +251,8 @@ body.clicking #cr{width:32px;height:32px;}
 
 /* ─── PRODUCT SECTIONS ─── */
 .ps{padding:7rem 0;position:relative;z-index:5;}
-.ps.ps-maps{background:rgba(4,8,16,.92);}
-.ps.ps-ig{background:rgba(3,6,14,.92);}
+.ps.ps-maps{background:rgba(4,8,16,.95);}
+.ps.ps-ig{background:rgba(3,6,14,.95);}
 .ps-grid{display:grid;grid-template-columns:1fr 1fr;gap:5rem;align-items:center;}
 .ps-label{display:inline-flex;align-items:center;gap:.6rem;font-size:.65rem;font-weight:600;letter-spacing:.22em;text-transform:uppercase;padding:.35rem 1rem;margin-bottom:1.5rem;}
 .ps-label.ml{border:1px solid rgba(45,189,110,.25);color:#2DBD6E;background:rgba(45,189,110,.08);}
@@ -251,12 +263,12 @@ body.clicking #cr{width:32px;height:32px;}
 .ps-feats li .arrow.m{color:#2DBD6E;} .ps-feats li .arrow.i{color:#E1306C;}
 .ps-btns{display:flex;gap:1rem;flex-wrap:wrap;margin-top:2rem;}
 
-/* Dashboard mockup */
+/* Dashboard mockup — PERF: no backdrop-filter */
 .dmock{border-radius:10px;overflow:hidden;box-shadow:0 50px 120px rgba(0,0,0,.75),0 0 0 1px rgba(255,255,255,.06);}
 .dmc{background:#0A0D1C;padding:.6rem 1rem;display:flex;align-items:center;gap:.5rem;border-bottom:1px solid rgba(255,255,255,.05);}
 .dmc-dot{width:10px;height:10px;border-radius:50%;}
 .dmc-dot.r{background:#FF5F57;}.dmc-dot.y{background:#FFBD2E;}.dmc-dot.g{background:#28CA41;}
-.dmc-url{margin-left:.8rem;font-family:'JetBrains Mono',monospace;font-size:.6rem;color:rgba(255,255,255,.2);}
+.dmc-url{margin-left:.8rem;font-size:.6rem;color:rgba(255,255,255,.2);}
 .dmc-url b{color:rgba(201,164,101,.65);font-weight:400;}
 .dmb{display:flex;height:420px;}
 .dmsb{width:185px;flex-shrink:0;background:#070A17;border-right:1px solid rgba(255,255,255,.04);display:flex;flex-direction:column;padding:.8rem 0;}
@@ -304,10 +316,10 @@ body.clicking #cr{width:32px;height:32px;}
 .dmbadge.nw{background:rgba(255,255,255,.06);color:rgba(255,255,255,.4);}
 
 /* ─── BUNDLE ─── */
-#bundle{padding:7rem 0;background:rgba(4,7,15,.92);position:relative;z-index:5;}
+#bundle{padding:7rem 0;background:rgba(4,7,15,.95);position:relative;z-index:5;}
 .bundle-hd{text-align:center;margin-bottom:4rem;}
 .bundle-compare{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:3rem;}
-.bccard{background:rgba(8,12,22,.85);border:1px solid rgba(255,255,255,.07);padding:2.5rem;transition:border-color .3s;}
+.bccard{background:rgba(8,12,22,.95);border:1px solid rgba(255,255,255,.07);padding:2.5rem;transition:border-color .3s;}
 .bccard:hover{border-color:rgba(255,255,255,.13);}
 .bchead{display:flex;align-items:center;gap:.9rem;margin-bottom:1.5rem;}
 .bchead-ico{font-size:1.8rem;}
@@ -316,10 +328,7 @@ body.clicking #cr{width:32px;height:32px;}
 .bclist li{display:flex;align-items:flex-start;gap:.7rem;font-size:.88rem;color:rgba(240,235,224,.58);line-height:1.6;}
 .bclist li .chk.m{color:#2DBD6E;flex-shrink:0;margin-top:.1rem;}
 .bclist li .chk.i{color:#E1306C;flex-shrink:0;margin-top:.1rem;}
-.bundle-cta{
-  background:linear-gradient(135deg,rgba(201,164,101,.06),rgba(201,164,101,.13));
-  border:1px solid rgba(201,164,101,.3);padding:4rem;text-align:center;
-}
+.bundle-cta{background:linear-gradient(135deg,rgba(201,164,101,.06),rgba(201,164,101,.13));border:1px solid rgba(201,164,101,.3);padding:4rem;text-align:center;}
 .btag{display:inline-block;background:#C9A465;color:#030507;font-size:.65rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;padding:.35rem 1.2rem;margin-bottom:1.5rem;}
 .bold-price{font-family:'Cormorant Garamond',serif;font-size:1.5rem;font-weight:500;color:rgba(240,235,224,.4);text-decoration:line-through;margin-bottom:.3rem;}
 .bnew-price{font-family:'Cormorant Garamond',serif;font-size:5.5rem;font-weight:700;color:#C9A465;line-height:1;}
@@ -328,12 +337,12 @@ body.clicking #cr{width:32px;height:32px;}
 .bundle-btns{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;}
 
 /* ─── PRICING ─── */
-#pricing{padding:7rem 0;background:rgba(3,5,9,.9);position:relative;z-index:5;}
+#pricing{padding:7rem 0;background:rgba(3,5,9,.95);position:relative;z-index:5;}
 .pricing-hd{text-align:center;margin-bottom:4rem;}
 .pricing-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;align-items:start;}
-.pcrd{background:rgba(8,12,22,.85);border:1px solid rgba(255,255,255,.07);backdrop-filter:blur(20px);padding:2.5rem 2rem;display:flex;flex-direction:column;position:relative;transition:transform .3s,border-color .35s;}
+.pcrd{background:rgba(8,12,22,.95);border:1px solid rgba(255,255,255,.07);padding:2.5rem 2rem;display:flex;flex-direction:column;position:relative;transition:transform .3s,border-color .35s;will-change:transform;}
 .pcrd:hover{transform:translateY(-6px);border-color:rgba(255,255,255,.12);}
-.pcrd.feat{border-color:rgba(201,164,101,.35);background:rgba(10,14,26,.9);transform:translateY(-8px);}
+.pcrd.feat{border-color:rgba(201,164,101,.35);background:rgba(10,14,26,.97);transform:translateY(-8px);}
 .pcrd.feat:hover{transform:translateY(-14px);}
 .feat-badge{position:absolute;top:-1px;left:50%;transform:translateX(-50%);background:#C9A465;color:#030507;font-size:.6rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;padding:.28rem 1.4rem;white-space:nowrap;}
 .pico{font-size:2rem;margin-bottom:1.5rem;}
@@ -356,9 +365,9 @@ body.clicking #cr{width:32px;height:32px;}
 .pcrd.feat .pbtn:hover{background:#e0bb7e;}
 
 /* ─── FEATURES ─── */
-#features{padding:7rem 0;background:rgba(4,7,14,.92);position:relative;z-index:5;}
+#features{padding:7rem 0;background:rgba(4,7,14,.95);position:relative;z-index:5;}
 .feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;margin-top:4rem;}
-.fcard{background:rgba(8,12,22,.85);border:1px solid rgba(255,255,255,.07);padding:2rem 1.8rem;transition:all .3s;position:relative;overflow:hidden;}
+.fcard{background:rgba(8,12,22,.95);border:1px solid rgba(255,255,255,.07);padding:2rem 1.8rem;transition:all .3s;position:relative;overflow:hidden;will-change:transform;}
 .fcard:hover{border-color:rgba(201,164,101,.3);transform:translateY(-4px);}
 .fcard-n{position:absolute;top:.3rem;right:.8rem;font-family:'Cormorant Garamond',serif;font-size:5rem;font-weight:700;color:rgba(255,255,255,.025);line-height:1;user-select:none;}
 .fcard-ico{font-size:1.7rem;margin-bottom:1.2rem;}
@@ -366,12 +375,12 @@ body.clicking #cr{width:32px;height:32px;}
 .fcard p{font-size:.86rem;line-height:1.78;color:rgba(240,235,224,.52);}
 
 /* ─── TESTIMONIALS ─── */
-#testimonials{padding:7rem 0;background:rgba(3,5,7,.9);position:relative;z-index:5;}
+#testimonials{padding:7rem 0;background:rgba(3,5,7,.95);position:relative;z-index:5;}
 .testi-hd{text-align:center;margin-bottom:4rem;}
 .car-wrap{position:relative;overflow:hidden;}
-.car-track{display:flex;transition:transform .65s cubic-bezier(.25,.46,.45,.94);}
+.car-track{display:flex;transition:transform .65s cubic-bezier(.25,.46,.45,.94);will-change:transform;}
 .car-slide{min-width:100%;padding:0 clamp(1.5rem,4vw,4rem);display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;}
-.tcard{background:rgba(8,12,22,.85);border:1px solid rgba(255,255,255,.07);padding:2.5rem;display:flex;flex-direction:column;transition:border-color .3s;}
+.tcard{background:rgba(8,12,22,.95);border:1px solid rgba(255,255,255,.07);padding:2.5rem;display:flex;flex-direction:column;transition:border-color .3s;}
 .tcard:hover{border-color:rgba(201,164,101,.25);}
 .tstars{color:#C9A465;font-size:.72rem;letter-spacing:.2rem;margin-bottom:.9rem;}
 .tqm{font-family:'Cormorant Garamond',serif;font-size:4rem;color:#C9A465;opacity:.22;line-height:.5;margin-bottom:1rem;}
@@ -391,7 +400,7 @@ body.clicking #cr{width:32px;height:32px;}
 .car-dot.act{background:#C9A465;width:20px;border-radius:3px;}
 
 /* ─── FAQ ─── */
-#faq{padding:7rem 0;background:rgba(4,7,15,.92);position:relative;z-index:5;}
+#faq{padding:7rem 0;background:rgba(4,7,15,.95);position:relative;z-index:5;}
 .faq-hd{text-align:center;margin-bottom:4rem;}
 .faq-list{max-width:780px;margin:0 auto;}
 .faq-item{border-bottom:1px solid rgba(255,255,255,.07);}
@@ -403,7 +412,7 @@ body.clicking #cr{width:32px;height:32px;}
 .faq-item.open .faq-a{max-height:350px;padding-bottom:1.4rem;}
 
 /* ─── CONTACT ─── */
-#contact{padding:7rem 0;background:rgba(3,5,9,.9);position:relative;z-index:5;}
+#contact{padding:7rem 0;background:rgba(3,5,9,.95);position:relative;z-index:5;}
 .contact-grid{display:grid;grid-template-columns:1fr 1.15fr;gap:6rem;align-items:start;}
 .clhs h2{font-family:'Cormorant Garamond',serif;font-size:clamp(2rem,4vw,3.5rem);font-weight:600;line-height:1.15;color:#fff;margin-bottom:1.4rem;}
 .clhs h2 em{font-style:italic;color:#C9A465;}
@@ -466,6 +475,13 @@ footer{background:#020305;padding:4rem 0 2rem;border-top:1px solid rgba(255,255,
   .cdn{font-size:1.5rem;}
   .cd-row{gap:.7rem;}
 }
+
+/* PERF: Reduce motion for users who prefer it */
+@media(prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms !important;transition-duration:.01ms !important;}
+  .ttrack{animation:none;}
+  .rv{opacity:1;transform:none;}
+}
 </style>
 </head>
 <body>
@@ -474,11 +490,9 @@ footer{background:#020305;padding:4rem 0 2rem;border-top:1px solid rgba(255,255,
 <div id="cr"></div>
 <div id="cd"></div>
 
-<!-- SKY LAYERS -->
-<div id="sky-night"></div>
-<div id="sky-day"></div>
+<!-- SKY — PERF: Single background image + single canvas. No second photo to load. -->
+<div id="sky-bg"></div>
 <canvas id="sky-canvas"></canvas>
-<canvas id="stars-canvas"></canvas>
 <div id="sky-overlay"></div>
 
 <!-- NAV -->
@@ -893,12 +907,16 @@ footer{background:#020305;padding:4rem 0 2rem;border-top:1px solid rgba(255,255,
 
 <script>
 /* =====================================================
-   CUSTOM CURSOR
+   CUSTOM CURSOR — PERF: dot follows mouse directly,
+   ring lerps separately. Both use transform only.
 ===================================================== */
 const ring=document.getElementById('cr'),dot=document.getElementById('cd');
 let mx=window.innerWidth/2,my=window.innerHeight/2;
 let rx=mx,ry=my;
-document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;dot.style.left=mx+'px';dot.style.top=my+'px';},{passive:true});
+document.addEventListener('mousemove',e=>{
+  mx=e.clientX;my=e.clientY;
+  dot.style.left=mx+'px';dot.style.top=my+'px';
+},{passive:true});
 (function animCursor(){
   rx+=(mx-rx)*.14;ry+=(my-ry)*.14;
   ring.style.left=rx+'px';ring.style.top=ry+'px';
@@ -912,162 +930,186 @@ document.addEventListener('mousedown',()=>document.body.classList.add('clicking'
 document.addEventListener('mouseup',()=>document.body.classList.remove('clicking'));
 
 /* =====================================================
-   CINEMATIC DAY/NIGHT SKY
-   - Two real photos (night + day) that cross-fade
-   - Canvas overlay for atmospheric colour + stars
-   - Full 90-second cycle
+   SKY SYSTEM — PERF REWRITE
+   Single canvas. Throttled to 24fps (not 60fps).
+   Stars only drawn when visible (night phase).
+   Shooting stars fire from a simple pool.
+   Day transition = CSS filter on the bg div.
+   No second image to load or cross-fade.
 ===================================================== */
 (function(){
-  const nightEl=document.getElementById('sky-night');
-  const dayEl=document.getElementById('sky-day');
+  const bgEl=document.getElementById('sky-bg');
   const sc=document.getElementById('sky-canvas');
-  const stc=document.getElementById('stars-canvas');
-  const sCtx=sc.getContext('2d');
-  const starCtx=stc.getContext('2d');
-  const CYCLE=90000; // 90s full cycle
+  const ctx=sc.getContext('2d');
+  const CYCLE=90000;
   const PI2=Math.PI*2;
   let W,H,stars=[],shooters=[];
   const rnd=(a,b)=>a+Math.random()*(b-a);
+  let lastFrame=0;
+  const FPS=24, FRAME_MS=1000/FPS; // PERF: cap at 24fps
 
   function resize(){
-    W=sc.width=stc.width=innerWidth;
-    H=sc.height=stc.height=innerHeight;
+    W=sc.width=innerWidth;H=sc.height=innerHeight;
     buildStars();
   }
   function buildStars(){
     stars=[];
-    for(let i=0;i<280;i++)
-      stars.push({x:rnd(0,W),y:rnd(0,H*.65),r:rnd(.1,.95),a:rnd(.2,.9),tw:rnd(0,PI2),tws:rnd(.004,.02)});
+    // PERF: fewer stars (180 vs 280)
+    for(let i=0;i<180;i++)
+      stars.push({x:rnd(0,W),y:rnd(0,H*.65),r:rnd(.1,.9),a:rnd(.2,.9),tw:rnd(0,PI2),tws:rnd(.005,.018)});
   }
-  const spawnShooter=()=>shooters.push({x:rnd(W*.05,W*.9),y:rnd(0,H*.4),len:rnd(120,260),sp:rnd(12,22),ang:rnd(.18,.45),a:1,trail:[]});
+  const spawnShooter=()=>shooters.push({
+    x:rnd(W*.05,W*.9),y:rnd(0,H*.35),
+    len:rnd(100,220),sp:rnd(10,18),ang:rnd(.2,.42),a:1,trail:[]
+  });
 
-  /* Day-night palette keyframes: [t(0-1), nightPhotoOpacity(0-1), dayPhotoOpacity(0-1), overlayR,G,B, overlayA, starsAlpha] */
+  /* Palette: [t, bgBrightness, bgHue(deg), bgSaturate, ovR,G,B, ovA, starsA] */
+  /* PERF: replaced dayEl cross-fade with CSS filter on single bg element */
   const keys=[
-    [0.00, 1,0,  0,1,8,    0.18, 1.0],  // midnight
-    [0.18, 1,0,  0,2,12,   0.12, 1.0],  // late night
-    [0.24, 1,.05, 8,18,45, 0.10, 0.75], // pre-dawn
-    [0.28, .6,.3, 70,35,15,0.25, 0.4],  // dawn blush
-    [0.32, .2,.7, 180,95,40,0.2, 0.05], // sunrise
-    [0.38, 0,1,  140,180,220,0.08,0.0], // morning
-    [0.50, 0,1,  80,140,210, 0.05,0.0], // noon
-    [0.62, 0,1,  120,160,220,0.06,0.0], // afternoon
-    [0.68, .1,.9, 200,110,35,0.22,0.0], // golden hour
-    [0.74, .4,.6, 160,65,20, 0.3, 0.05],// sunset
-    [0.80, .7,.3, 55,25,55,  0.25,0.35],// dusk
-    [0.86, .9,.1, 5,5,20,   0.18,0.75], // evening
-    [1.00, 1,0,  0,1,8,    0.18, 1.0],  // midnight again
+    [0.00, 100, 220, 20,  0,1,8,   0.18, 1.0],
+    [0.18, 100, 220, 20,  0,2,12,  0.12, 1.0],
+    [0.24, 110, 220, 18,  8,18,45, 0.10, 0.75],
+    [0.28, 130, 30,  30,  70,35,15,0.25, 0.4],
+    [0.32, 160, 25,  60,  180,95,40,0.2, 0.05],
+    [0.38, 200, 200, 80,  140,180,220,0.06,0.0],
+    [0.50, 220, 200, 90,  80,140,210,0.04,0.0],
+    [0.62, 210, 200, 85,  120,160,220,0.05,0.0],
+    [0.68, 180, 30,  70,  200,110,35,0.20,0.0],
+    [0.74, 150, 25,  50,  160,65,20,0.28,0.05],
+    [0.80, 120, 220, 30,  55,25,55,0.24,0.35],
+    [0.86, 105, 220, 22,  5,5,20, 0.18,0.75],
+    [1.00, 100, 220, 20,  0,1,8,  0.18, 1.0],
   ];
-
   function lerp(a,b,t){return a+(b-a)*t;}
   function getPalette(t){
     let k1=keys[0],k2=keys[keys.length-1];
     for(let i=0;i<keys.length-1;i++){if(t>=keys[i][0]&&t<=keys[i+1][0]){k1=keys[i];k2=keys[i+1];break;}}
-    const span=(k2[0]-k1[0])||0.001;
-    const f=(t-k1[0])/span;
+    const span=(k2[0]-k1[0])||0.001,f=(t-k1[0])/span;
     return{
-      nOp:lerp(k1[1],k2[1],f),
-      dOp:lerp(k1[2],k2[2],f),
-      ovR:Math.round(lerp(k1[3],k2[3],f)),
-      ovG:Math.round(lerp(k1[4],k2[4],f)),
-      ovB:Math.round(lerp(k1[5],k2[5],f)),
-      ovA:lerp(k1[6],k2[6],f),
-      stA:lerp(k1[7],k2[7],f)
+      bright:Math.round(lerp(k1[1],k2[1],f)),
+      hue:   Math.round(lerp(k1[2],k2[2],f)),
+      sat:   Math.round(lerp(k1[3],k2[3],f)),
+      ovR:Math.round(lerp(k1[4],k2[4],f)),
+      ovG:Math.round(lerp(k1[5],k2[5],f)),
+      ovB:Math.round(lerp(k1[6],k2[6],f)),
+      ovA:lerp(k1[7],k2[7],f),
+      stA:lerp(k1[8],k2[8],f)
     };
   }
 
-  let last=0;
+  // PERF: throttle — only update CSS filter every 10 frames to avoid style recalc
+  let filterTick=0;
+  let lastFilter='';
+
   function draw(ts){
-    const dt=Math.min((ts-last)/16,3);last=ts;
+    requestAnimationFrame(draw);
+    // PERF: skip frames to maintain ~24fps
+    if(ts-lastFrame < FRAME_MS) return;
+    const dt=Math.min((ts-lastFrame)/16,3);
+    lastFrame=ts;
+
     const t=(ts%CYCLE)/CYCLE;
     const p=getPalette(t);
 
-    /* Update photo opacities via CSS — smooth 8s transition already set */
-    nightEl.style.opacity=p.nOp;
-    dayEl.style.opacity=p.dOp;
+    // PERF: Only update filter string when value changes meaningfully
+    filterTick++;
+    if(filterTick%3===0){
+      const newFilter=`brightness(${p.bright}%) hue-rotate(${p.hue}deg) saturate(${p.sat}%)`;
+      if(newFilter!==lastFilter){
+        bgEl.style.filter=newFilter;
+        lastFilter=newFilter;
+      }
+    }
 
-    /* Sky canvas: atmospheric colour overlay */
-    sCtx.clearRect(0,0,W,H);
-    const grad=sCtx.createLinearGradient(0,0,0,H*.65);
-    grad.addColorStop(0,`rgba(${p.ovR},${p.ovG},${p.ovB},${p.ovA})`);
-    grad.addColorStop(.5,`rgba(${p.ovR},${p.ovG},${p.ovB},${p.ovA*.5})`);
-    grad.addColorStop(1,'rgba(0,0,0,0)');
-    sCtx.fillStyle=grad;
-    sCtx.fillRect(0,0,W,H*.65);
+    ctx.clearRect(0,0,W,H);
 
-    /* Stars canvas */
-    starCtx.clearRect(0,0,W,H);
-    if(p.stA>0.02){
-      stars.forEach(s=>{
+    // Atmospheric overlay
+    if(p.ovA>0.01){
+      const grad=ctx.createLinearGradient(0,0,0,H*.6);
+      grad.addColorStop(0,`rgba(${p.ovR},${p.ovG},${p.ovB},${p.ovA})`);
+      grad.addColorStop(.5,`rgba(${p.ovR},${p.ovG},${p.ovB},${p.ovA*.4})`);
+      grad.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.fillStyle=grad;
+      ctx.fillRect(0,0,W,H*.6);
+    }
+
+    // Stars — PERF: skip entirely when daytime
+    if(p.stA>0.03){
+      for(let i=0;i<stars.length;i++){
+        const s=stars[i];
         s.tw+=s.tws*dt;
         const tw=.5+.5*Math.sin(s.tw);
         const alpha=s.a*tw*p.stA;
-        if(alpha<.02)return;
-        starCtx.beginPath();starCtx.arc(s.x,s.y,s.r,0,PI2);
-        starCtx.fillStyle=`rgba(220,225,245,${alpha})`;starCtx.fill();
-        if(s.r>.7&&tw>.8){
-          starCtx.beginPath();starCtx.arc(s.x,s.y,s.r*4,0,PI2);
-          starCtx.fillStyle=`rgba(220,225,245,${alpha*.06})`;starCtx.fill();
-        }
-      });
-    }
-    /* Milky Way band at night */
-    if(p.stA>.35){
-      const mwG=starCtx.createLinearGradient(W*.1,0,W*.75,H*.55);
-      mwG.addColorStop(0,'transparent');
-      mwG.addColorStop(.3,`rgba(55,50,100,${p.stA*.11})`);
-      mwG.addColorStop(.5,`rgba(75,65,130,${p.stA*.16})`);
-      mwG.addColorStop(.7,`rgba(50,45,90,${p.stA*.09})`);
-      mwG.addColorStop(1,'transparent');
-      starCtx.fillStyle=mwG;starCtx.fillRect(0,0,W,H*.6);
-    }
-    /* Shooting stars */
-    if(p.stA>.5){
-      shooters=shooters.filter(s=>s.a>.015);
-      shooters.forEach(s=>{
-        s.x-=Math.cos(s.ang)*s.sp*dt;
-        s.y+=Math.sin(s.ang)*s.sp*dt;
-        s.a*=.965;s.trail.push({x:s.x,y:s.y});
-        if(s.trail.length>16)s.trail.shift();
-        for(let i=1;i<s.trail.length;i++){
-          const prog=i/s.trail.length,tp=s.trail[i-1],tt=s.trail[i];
-          starCtx.beginPath();starCtx.moveTo(tp.x,tp.y);starCtx.lineTo(tt.x,tt.y);
-          starCtx.strokeStyle=`rgba(210,200,170,${s.a*prog*p.stA*.55})`;
-          starCtx.lineWidth=.7+prog*1.2;starCtx.stroke();
-        }
-        const hg=starCtx.createRadialGradient(s.x,s.y,0,s.x,s.y,5);
-        hg.addColorStop(0,`rgba(235,218,158,${s.a*p.stA*.88})`);hg.addColorStop(1,'transparent');
-        starCtx.fillStyle=hg;starCtx.beginPath();starCtx.arc(s.x,s.y,5,0,PI2);starCtx.fill();
-      });
-    }
-    /* Sun glow during day */
-    if(p.stA<.4&&p.dOp>.1){
-      const sunT=((t-.28)/.5);
-      if(sunT>0&&sunT<1){
-        const sx=W*(.12+sunT*.76),sy=H*.5-Math.sin(sunT*Math.PI)*H*.46;
-        const sg=starCtx.createRadialGradient(sx,sy,0,sx,sy,W*.1);
-        const int=p.dOp*(.5-Math.abs(sunT-.5));
-        sg.addColorStop(0,`rgba(255,248,200,${int*.4})`);
-        sg.addColorStop(.3,`rgba(255,220,120,${int*.15})`);
-        sg.addColorStop(1,'transparent');
-        starCtx.fillStyle=sg;starCtx.beginPath();starCtx.arc(sx,sy,W*.1,0,PI2);starCtx.fill();
-        starCtx.beginPath();starCtx.arc(sx,sy,W*.018,0,PI2);
-        starCtx.fillStyle=`rgba(255,252,220,${Math.min(1,int*2)})`;starCtx.fill();
+        if(alpha<.03) continue;
+        ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,PI2);
+        ctx.fillStyle=`rgba(220,225,245,${alpha})`;ctx.fill();
+      }
+      // Milky Way band
+      if(p.stA>.5){
+        const mwG=ctx.createLinearGradient(W*.1,0,W*.7,H*.5);
+        mwG.addColorStop(0,'transparent');
+        mwG.addColorStop(.4,`rgba(60,52,108,${p.stA*.12})`);
+        mwG.addColorStop(.6,`rgba(60,52,108,${p.stA*.12})`);
+        mwG.addColorStop(1,'transparent');
+        ctx.fillStyle=mwG;ctx.fillRect(0,0,W,H*.6);
       }
     }
-    requestAnimationFrame(draw);
+
+    // Shooting stars
+    if(p.stA>.45){
+      shooters=shooters.filter(s=>s.a>.02);
+      for(let i=0;i<shooters.length;i++){
+        const s=shooters[i];
+        s.x-=Math.cos(s.ang)*s.sp*dt;
+        s.y+=Math.sin(s.ang)*s.sp*dt;
+        s.a*=.968;
+        s.trail.push({x:s.x,y:s.y});
+        if(s.trail.length>12)s.trail.shift();
+        for(let j=1;j<s.trail.length;j++){
+          const prog=j/s.trail.length,tp=s.trail[j-1],tt=s.trail[j];
+          ctx.beginPath();ctx.moveTo(tp.x,tp.y);ctx.lineTo(tt.x,tt.y);
+          ctx.strokeStyle=`rgba(210,200,170,${s.a*prog*p.stA*.5})`;
+          ctx.lineWidth=.6+prog;ctx.stroke();
+        }
+      }
+    }
+
+    // Sun during day
+    if(p.stA<.35&&p.bright>130){
+      const sunT=((t-.28)/.5);
+      if(sunT>0&&sunT<1){
+        const sx=W*(.12+sunT*.76),sy=H*.5-Math.sin(sunT*Math.PI)*H*.44;
+        const int=(p.bright/220)*(.5-Math.abs(sunT-.5))*2;
+        const sg=ctx.createRadialGradient(sx,sy,0,sx,sy,W*.08);
+        sg.addColorStop(0,`rgba(255,248,200,${int*.35})`);
+        sg.addColorStop(.4,`rgba(255,220,120,${int*.12})`);
+        sg.addColorStop(1,'transparent');
+        ctx.fillStyle=sg;ctx.beginPath();ctx.arc(sx,sy,W*.08,0,PI2);ctx.fill();
+        ctx.beginPath();ctx.arc(sx,sy,W*.015,0,PI2);
+        ctx.fillStyle=`rgba(255,252,220,${Math.min(1,int*1.8)})`;ctx.fill();
+      }
+    }
   }
+
   window.addEventListener('resize',resize,{passive:true});
   resize();requestAnimationFrame(draw);
-  (function sched(){spawnShooter();setTimeout(sched,rnd(3500,8000));})();
+  (function sched(){spawnShooter();setTimeout(sched,rnd(4000,9000));})();
 })();
 
 /* =====================================================
-   PARALLAX HERO BG on scroll
+   PARALLAX — PERF: only fires on scroll, uses
+   requestAnimationFrame to batch DOM writes
 ===================================================== */
+let ticking=false,lastScrollY=0;
 window.addEventListener('scroll',()=>{
-  const y=scrollY*.28;
-  document.getElementById('sky-night').style.transform=`translateY(${y}px)`;
-  document.getElementById('sky-day').style.transform=`translateY(${y}px)`;
+  lastScrollY=scrollY;
+  if(!ticking){
+    requestAnimationFrame(()=>{
+      document.getElementById('sky-bg').style.transform=`translateY(${lastScrollY*.25}px)`;
+      ticking=false;
+    });
+    ticking=true;
+  }
 },{passive:true});
 
 /* =====================================================
@@ -1090,7 +1132,7 @@ window.addEventListener('scroll',()=>{
    COUNT-UP
 ===================================================== */
 function countUp(el,target){
-  const dur=2300,start=performance.now();
+  const dur=2200,start=performance.now();
   const isK=target>999,isPct=[94,34].includes(target);
   (function step(now){
     const p=Math.min((now-start)/dur,1),v=Math.floor(p*target);
@@ -1101,11 +1143,11 @@ function countUp(el,target){
 }
 
 /* =====================================================
-   SCROLL REVEAL
+   SCROLL REVEAL — single IntersectionObserver
 ===================================================== */
 const revIO=new IntersectionObserver(es=>{
   es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('vis');revIO.unobserve(e.target);}});
-},{threshold:.1});
+},{threshold:.08,rootMargin:'0px 0px -40px 0px'});
 document.querySelectorAll('.rv').forEach(el=>revIO.observe(el));
 
 const countIO=new IntersectionObserver(es=>{
@@ -1139,9 +1181,7 @@ window.addEventListener('scroll',()=>document.getElementById('nav').classList.to
 const burg=document.getElementById('burger'),mob=document.getElementById('mobD');
 let mOpen=false;
 function toggleMob(){
-  mOpen=!mOpen;
-  burg.classList.toggle('open',mOpen);
-  mob.classList.toggle('open',mOpen);
+  mOpen=!mOpen;burg.classList.toggle('open',mOpen);mob.classList.toggle('open',mOpen);
   document.body.style.overflow=mOpen?'hidden':'';
 }
 burg.addEventListener('click',toggleMob);
